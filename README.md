@@ -1,13 +1,13 @@
-![Lineweb Social self-hosted social platform shown across laptop and mobile](docs/mockups/readme-hero.webp)
+![Lineweb Social development preview: Community Home on a laptop and My radar on a phone](docs/mockups/lineweb-social-community.webp)
 
 <div align="center">
   <h1>Lineweb Social</h1>
 
-  <p><strong>The open-source community foundation for Laravel.</strong></p>
+  <p><strong>A self-hosted, open-source community platform built with Laravel and React.</strong></p>
 
   <p>
-    Launch a private, branded community without rebuilding profiles, feeds,<br />
-    spaces, messaging, moderation, and privacy from scratch.
+    Bring discussions, shared resources and events into one place.<br />
+    Give members control over what they follow and who can see their work.
   </p>
 
   <p>
@@ -22,52 +22,127 @@
     <a href="https://social.lineweb.gr/">Live beta</a> ·
     <a href="#product-tour">Product tour</a> ·
     <a href="#feature-map">Features</a> ·
+    <a href="#roadmap">Roadmap</a> ·
     <a href="#quick-start">Quick start</a> ·
     <a href="#architecture-and-contracts">Architecture</a> ·
     <a href="CONTRIBUTING.md">Contributing</a>
   </p>
 </div>
 
-## A social foundation with a point of view
+## A community on your own terms
 
-Lineweb Social is not a generic feed demo and it is not trying to hide important
-platform decisions behind plugins. The core owns identity, visibility,
-conversations, moderation, and member safety so teams can build distinctive
-products without rebuilding the difficult boundaries first.
+A photography club needs a place to plan its next walk. A design team needs a
+way to keep the answer to a good question long after the conversation moves
+on. Lineweb Social gives both a shared timeline, smaller **Spaces** and a
+searchable home for the work members want to keep.
 
-| Community-owned                                                                  | Calm by default                                                                                   | Built to extend                                                                                                  |
-| -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Self-hosted source, data, rules, and branding stay under the operator's control. | Chronological feeds, explicit relationships, and low-noise notifications avoid engagement tricks. | Stable domain events, a contract-first API, and an allowlisted extension model create room for focused products. |
+Run it on your own infrastructure. Members choose who to follow and which
+posts to save. Organizers can invite new members, pin useful discussions
+and plan events without making attendance lists public.
 
-### What you can build on it
-
-- Branded customer or product communities.
-- Creator, professional, alumni, or membership networks.
-- Local and interest-based social platforms.
-- Private organizational communities.
-- A focused social startup with its own media, commerce, events, learning, or
-  professional layer.
-
-The goal is a strong shared core—not a clone with someone else's product
-decisions baked in.
-
-### Choose your path
-
-| Evaluate                                                                 | Build locally                                        | Run a pilot                                                        |
-| ------------------------------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------------------ |
-| [Explore the live beta](https://social.lineweb.gr/) and product tour.    | Start the complete Docker stack with one command.    | [Propose a controlled pilot](https://github.com/drewmt/lineweb-social/issues/new?template=pilot.yml) with a real community. |
-
-The public beta is for evaluation and controlled pilots. It is not yet a
-stable `1.0`, and the live installation must not be used for sensitive or
-business-critical member data.
+> **Development preview.** The cover and the five walkthroughs below show a
+> development build with demo data. These updates are not yet in `main` or
+> [0.2.0-beta.1](https://github.com/drewmt/lineweb-social/releases).
+> See the [feature map](#feature-map) for what's available on `main`.
+> Use demo data for evaluation. [Read the beta limits](#beta-status) or
+> [propose a controlled pilot](https://github.com/drewmt/lineweb-social/issues/new?template=pilot.yml).
 
 ## Product tour
 
-Every preview below uses synthetic local demo content. No private member data,
-credentials, database, uploads, or generated build output are part of the public
-repository.
+[Home](#catch-up-on-your-community) · [Spaces](#turn-a-question-into-a-reference) · [Scheduling](#plan-a-post-in-local-time) · [My radar](#follow-a-topic-or-a-single-conversation) · [Milestones](#recognize-helpful-contributions)
 
-### Product identity from the first visit
+**In development** · Select any desktop or mobile screenshot to open it at full size.
+
+### Catch up on your community
+
+Come back after a few days and choose **Catch up** to see the last seven
+days of new posts from Spaces you belong to. **Mark all seen** sets your
+next starting point. Switch between the community timeline, **Following**,
+**Favorites** and **My feeds** without losing the chronological order.
+
+<p align="center">
+  <a href="docs/screenshots/community-today-desktop.png"><img src="docs/screenshots/community-today-desktop.png" alt="Home with the seven-day catch-up count, timeline and Space navigation" width="73%" /></a>
+  <a href="docs/screenshots/community-today-mobile.png"><img src="docs/screenshots/community-today-mobile.png" alt="Mobile Home with Catch up, Mark all seen and the compact composer" width="23%" /></a>
+</p>
+
+### Turn a question into a reference
+
+Someone asks how to test keyboard navigation. In **Q&A**, members can find
+open questions, jump to an accepted answer or revisit a solved thread. Share
+the team's checklist in **Library** so the next person can find it by name.
+Space owners can enable either channel independently without deleting posts
+when they switch it off.
+
+<p align="center">
+  <a href="docs/screenshots/studio-desktop.png"><img src="docs/screenshots/studio-desktop.png" alt="Design Studio Q&amp;A showing a solved question and filters for open and solved discussions" width="73%" /></a>
+  <a href="docs/screenshots/studio-mobile.png"><img src="docs/screenshots/studio-mobile.png" alt="Mobile Library with channel search and Share a resource" width="23%" /></a>
+</p>
+
+### Plan a post in local time
+
+Write an invitation for the Athens photo walk today and schedule it for
+Monday morning. **Drafts & schedule** keeps up to 50 drafts and scheduled
+posts together. Search by text or Space, schedule up to 90 days ahead, or
+choose **Reschedule** on your phone. Use **Back to drafts** to edit the post.
+
+<p align="center">
+  <a href="docs/screenshots/publishing-planner-desktop.png"><img src="docs/screenshots/publishing-planner-desktop.png" alt="Two scheduled posts and a private draft, with filters and local publication times" width="73%" /></a>
+  <a href="docs/screenshots/reschedule-mobile.png"><img src="docs/screenshots/reschedule-mobile.png" alt="Reschedule dialog confirming the Space, local date, time and time zone" width="23%" /></a>
+</p>
+
+The scheduler checks the account, membership, Space visibility and video
+readiness again before publishing. If those checks fail, the post stays
+private under **Needs review**. A timed poll starts when the post goes live.
+
+In the development build, Laravel's scheduler runs `posts:publish-due`
+every minute. Each run considers up to 100 due posts and publishes at most
+10 per author. Posts stay private until a scheduler run publishes them.
+
+### Follow a topic or a single conversation
+
+Watch **#photowalk** for every new post you can see, or watch just the thread
+about where to meet. **My radar** keeps separate counts for posts and replies.
+Refresh, filter to **New**, jump to the latest reply and **Mark caught up**
+for that conversation alone.
+
+<p align="center">
+  <a href="docs/screenshots/my-radar-desktop.png"><img src="docs/screenshots/my-radar-desktop.png" alt="My radar showing a new post under #photowalk and a new reply about the meeting point" width="73%" /></a>
+  <a href="docs/screenshots/my-radar-mobile.png"><img src="docs/screenshots/my-radar-mobile.png" alt="Mobile radar with search, filters and Mark caught up for a single topic" width="23%" /></a>
+</p>
+
+Watch up to 50 topics and 50 threads. The list is private and checks current
+access each time you open it. Watching adds no email or push notifications.
+
+### Recognize helpful contributions
+
+A profile shows three ways someone has helped. **Problem solver** counts
+answers accepted on other members' questions. **Curator** counts resources
+shared in active Space libraries. **Conversation starter** counts original
+posts that earned a reply from someone else, once per post.
+
+<p align="center">
+  <a href="docs/screenshots/milestones-desktop.png"><img src="docs/screenshots/milestones-desktop.png" alt="Dark profile overview with a solution credit and three contribution counts" width="73%" /></a>
+  <a href="docs/screenshots/milestones-mobile.png"><img src="docs/screenshots/milestones-mobile.png" alt="Private progress toward the next milestone on a member’s own profile" width="23%" /></a>
+</p>
+
+Visitors only see contributions they can access. The next goals at 1, 5, 10,
+25, 50 and 100 are visible only to the profile owner.
+
+### More in development
+
+- **Personal organization:** combine people, Spaces and topics in [My feeds](https://github.com/drewmt/lineweb-social/pull/103).
+- **Spaces:** a [welcome for new members](https://github.com/drewmt/lineweb-social/pull/101), illustrated covers, weekly activity for moderators and a personal agenda with calendar export. The exported reminder runs in the calendar app.
+- **Direct chat:** an open conversation checks for replies about every three seconds. Sharing presence and typing is optional, off by default and specific to the conversation.
+
+## Explore the rest of the platform
+
+Expand a collection to tour the existing platform with demo data. Some earlier
+screens show previous versions of the navigation.
+
+<details>
+<summary><strong>Getting started · Sign-in, onboarding, Home, themes and search</strong></summary>
+
+#### Product identity from the first visit
 
 The public landing experience shows the product instead of hiding it behind a
 generic marketing page. Login and registration continue the same visual system
@@ -91,7 +166,7 @@ context.
   </tr>
 </table>
 
-### A useful first session, not a forced product tour
+#### A useful first session, not a forced product tour
 
 Newly verified members receive an optional four-step route into the community:
 make the profile recognizable, join a Space, follow one person, and publish a
@@ -117,7 +192,7 @@ behavioral profile, track guide views, or perform social actions automatically.
   </tr>
 </table>
 
-### Community home
+#### Community home
 
 A responsive, chronological experience with clear publishing, conversation,
 relationship, and navigation paths. Direct replies add human context without
@@ -125,7 +200,7 @@ recursive thread depth or changing the timeline's deterministic order.
 
 ![Lineweb Social chronological feed, gallery publishing, and private messages across desktop and mobile](docs/mockups/readme-community.webp)
 
-### Light when you want it. Dark when you need it.
+#### Light when you want it. Dark when you need it.
 
 The full social experience follows one visual system in light, dark, or the
 member's device preference. Contrast, hierarchy, and touch targets stay clear
@@ -133,7 +208,7 @@ instead of treating dark mode as a simple color inversion.
 
 ![Lineweb Social native dark mode across laptop and mobile profile highlights](docs/mockups/readme-dark.webp)
 
-### Find the conversation beyond the first few results
+#### Find the conversation beyond the first few results
 
 Start with a community-wide overview, then focus on Posts, Spaces, People or
 Topics. Shareable search URLs, previous/next pages and a swipeable mobile
@@ -160,7 +235,12 @@ visibility and safety rules, with no separate search service to configure.
 See the [community search contract](docs/community-search.md) for ordering,
 privacy and pagination boundaries.
 
-### Timely Stories without surveillance mechanics
+</details>
+
+<details>
+<summary><strong>Creating and sharing · Stories, replies, polls, drafts, video and galleries</strong></summary>
+
+#### Timely Stories without surveillance mechanics
 
 Members can share a short thought, one private normalized image, or both inside
 a Space. Every Story expires after 24 hours, keeps the Space and mutual block
@@ -190,7 +270,7 @@ media.
   </tr>
 </table>
 
-### Threaded conversations without the maze
+#### Threaded conversations without the maze
 
 Members can reply directly to a top-level comment while the conversation stays
 chronological and easy to scan. A focused reply composer, clear parent identity,
@@ -216,7 +296,7 @@ context without recursive thread depth.
   </tr>
 </table>
 
-### Share with context, not leakage
+#### Share with context, not leakage
 
 Members can add a perspective to a post or send a clean repost without creating
 a second, detached copy. Shares remain in the original Space, preserve its
@@ -239,7 +319,7 @@ survive without its source.
   </tr>
 </table>
 
-### Decisions without exposing individual votes
+#### Decisions without exposing individual votes
 
 Members can publish a focused poll with two to four answers and an optional
 closing window. Each member has one changeable vote, while timelines and APIs
@@ -261,7 +341,7 @@ immutable, and the server enforces Space membership before accepting a vote.
   </tr>
 </table>
 
-### Publishing without pressure
+#### Publishing without pressure
 
 A focused composer supports accessible four-image galleries and keeps unfinished
 text and media private until the author chooses to publish. Members can return
@@ -295,7 +375,7 @@ before a deployment enables it.
   </tr>
 </table>
 
-### Short video, with the same community rules
+#### Short video, with the same community rules
 
 The optional Reels view is chronological and uses the post's existing Space,
 author, block and moderation rules. The preview below uses synthetic local
@@ -331,7 +411,7 @@ preflight.
   </tr>
 </table>
 
-### Accessible galleries in the timeline
+#### Accessible galleries in the timeline
 
 Published galleries stay private behind the same post policy as their Space,
 preserve an accessible description for every image, and use touch-friendly
@@ -352,7 +432,12 @@ swipe navigation with visible position and keyboard-sized controls.
   </tr>
 </table>
 
-### Spaces and community operations
+</details>
+
+<details>
+<summary><strong>Running a community · Spaces, invitations, events, discovery and profiles</strong></summary>
+
+#### Spaces and community operations
 
 Public, private, and hidden Spaces combine publishing context with explicit
 membership, account-specific and shareable invitations, role, ownership,
@@ -378,7 +463,7 @@ chronological timeline.
   </tr>
 </table>
 
-### Invite a real community
+#### Invite a real community
 
 Owners and moderators can onboard a cohort with an expiring, limited-use link
 without exposing elevated roles. The full link is shown only once, its token is
@@ -401,7 +486,7 @@ the invitation after registration and email verification.
   </tr>
 </table>
 
-### Gather beyond the timeline
+#### Gather beyond the timeline
 
 Space owners and moderators can publish official in-person, online, or hybrid
 events with timezone-safe scheduling and bounded capacity. Members can answer
@@ -424,7 +509,7 @@ Cancellation remains visible and audited instead of silently deleting history.
   </tr>
 </table>
 
-### Discovery without weakening privacy
+#### Discovery without weakening privacy
 
 People, posts, Spaces, relationships, and topics remain discoverable only when
 the current member is allowed to see them.
@@ -444,7 +529,7 @@ the current member is allowed to see them.
   </tr>
 </table>
 
-### Profiles with an intentional first impression
+#### Profiles with an intentional first impression
 
 Members can feature up to three of their own conversations without changing
 the chronological feed. Every Profile Highlight is rechecked against the
@@ -466,7 +551,12 @@ mobile presentation stays swipe-first and app-like.
   </tr>
 </table>
 
-### A guarded foundation for extensions
+</details>
+
+<details>
+<summary><strong>Behind the scenes · Extensions, notifications, messages, moderation and appeals</strong></summary>
+
+#### A guarded foundation for extensions
 
 Operators can inspect every local extension manifest, its declared access,
 compatibility, activation state, pending schema, checksum integrity, and
@@ -505,7 +595,7 @@ operations rather than the browser.
   </tr>
 </table>
 
-### Useful notifications without inbox leakage
+#### Useful notifications without inbox leakage
 
 Members can keep delivery entirely in-app or opt into one daily email when
 unread updates are waiting. The queued digest exposes only category counts,
@@ -527,7 +617,7 @@ email.
   </tr>
 </table>
 
-### Private conversations with a visible safety boundary
+#### Private conversations with a visible safety boundary
 
 Direct Messages are participant-only, block-aware, and honest about server
 access. A member can report the exact incoming message without exposing the
@@ -563,7 +653,7 @@ surrounding conversation to administrators.
   </tr>
 </table>
 
-### Moderation and platform ownership
+#### Moderation and platform ownership
 
 Space moderation and platform administration are separate permission
 boundaries. Community teams manage their Spaces; trusted platform operators
@@ -574,7 +664,7 @@ reviews expose only the evidence a member explicitly submitted.
 
 ![Lineweb Social accountable platform operations across desktop and mobile](docs/mockups/readme-operations.webp)
 
-### Account decisions with a visible path back
+#### Account decisions with a visible path back
 
 Restricted members keep one clear Account Status surface, their data rights, and
 one bounded appeal for each distinct restriction. Operators review it in a
@@ -615,26 +705,42 @@ makes the final decision.
   </tr>
 </table>
 
+</details>
+
 ## Feature map
 
-| Area                | Included today                                                                                                                                                                                                                                                        |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Accounts            | Verified registration, stable handles, passkeys, two-factor authentication, strong password defaults, active-account enforcement, and one human-reviewed appeal per restriction.                                                                                      |
-| Onboarding          | Optional outcome-based first-session guide, invitation-aware entry, privacy-safe Space and People suggestions, real progress, and a dismissal preference without behavioral tracking or automatic actions.                                                           |
-| Profiles            | Editable member identity, headlines, author-curated three-post highlights, real chronological activity, public/shared/private visibility, and discovery opt-out.                                                                                                      |
-| Spaces              | Public/private/hidden communities, searchable directory, join/leave rules, account-specific and limited-use shareable invitations, roles, ownership transfer, member removal, bounded curated highlights, and official events with private RSVPs.                      |
-| Publishing          | Focused composer, author-only drafts, private four-image WebP galleries with per-image alt text and swipe navigation, bounded private-first polls, 24-hour Space Stories with no viewer tracking, chronological posts, privacy-safe quote posts and reposts, comments, permanent conversations, and author controls. |
-| Opt-in video         | Private short-video draft uploads, asynchronous processing, authorized playback, and chronological Reels. Disabled by default until a dedicated media worker and host preflight pass. |
-| Discovery           | Policy-filtered search across posts, Spaces, People and Topics, focused category filters, navigable result pages, Unicode hashtags, chronological topic trails, privacy-aware Following, and private Favorites for accounts and Spaces. |
-| Interactions        | Typed Like, Celebrate, and Insightful reactions, private Saved Posts, follows, mentions, one-level direct replies, same-Space quote/repost actions, comments, copy links, and conversation shortcuts.                                                                 |
-| Messaging           | Canonical one-to-one conversations, participant-only history, unread state, block-aware delivery, and responsive inbox/thread views.                                                                                                                                  |
-| Trust and safety    | Mute, mutual block, Safety recovery, post/comment reporting, Space moderation queues, Direct Message reporting, and audited decisions.                                                                                                                                |
-| Notifications       | Database-backed replies, mentions, and moderation alerts with per-category preferences, category-filtered inbox views, destination access revalidation, and opt-in privacy-safe daily email digests.                                                                   |
-| Platform operations | Dedicated responsive control center, console-granted administrators, focused member, appeals, and private-safety queues, transactional suspension/reinstatement, session and API-token revocation, and searchable append-only audit history.                          |
-| Data rights         | Password-confirmed personal JSON export and self-service deletion with active-community ownership safeguards.                                                                                                                                                         |
-| Developer surface   | Contract-first bearer API, scoped expiring Sanctum tokens, domain events, OpenAPI draft, allowlisted extension providers, checksum-owned migrations, and immutable SRI-backed CSS/ES-module releases.                                                                 |
+These features are available on `main`. The [development preview](#product-tour)
+and [roadmap](#roadmap) are separate from this list.
+
+### For members
+
+| Area | What you can do |
+| :--- | :--- |
+| Accounts | Verify your email, choose a stable handle and secure sign-in with passkeys or two-factor authentication. Start with an invitation or an optional [first-session guide](docs/community-onboarding.md). |
+| Profiles | Edit your profile, write a headline, highlight up to three posts and review your activity. Set profile visibility and opt out of discovery. |
+| Timelines | Browse chronological posts, follow people or add people and Spaces to a private Favorites timeline. Matching posts appear once. |
+| Search & bookmarks | Search posts, people, Spaces and Unicode hashtags. Organize bookmarks into [private collections](docs/saved-collections.md). Deleting a collection keeps the bookmarks. |
+| Publishing | Write posts, keep private drafts and publish when ready. Share up to four images with alt text, run polls with aggregate results or post [24-hour Stories](docs/stories.md) without a viewer list. |
+| Video | Upload one short clip, wait for processing and watch chronological Reels with access checks on playback. Video is off by default and requires a [dedicated media worker](docs/media.md#video-operator-readiness). |
+| Conversation | Mention someone, comment, reply directly, react with Like, Celebrate or Insightful, copy a link, or [quote and repost](docs/post-sharing.md) within the same Space. |
+| Updates | Filter reply, mention and moderation notifications, set category preferences and opt into a daily email summary. |
+| Messages | Start a one-to-one thread, track unread messages and return to participant-only history on desktop or mobile. |
+| Personal controls | Mute, block, report content or a specific incoming message, review safety settings, request an export or delete your account after resolving Space ownership. |
+
+### For organizers and developers
+
+| Area | What you can do |
+| :--- | :--- |
+| Spaces | Set public, private or hidden access, pin highlights, manage roles, remove members and transfer ownership. Invite individuals or issue limited-use links. |
+| Events | Host in-person, online or hybrid gatherings, manage capacity and see aggregate attendance. Members can RSVP privately and see aggregate attendance. |
+| Moderation | Handle post and comment reports, and record decisions. Platform administrators have separate queues for members, private reports and appeals. |
+| Platform operations | Grant administrator access from the console, suspend or reinstate accounts, revoke sessions and API tokens, review one appeal per restriction and search the append-only audit log. |
+| Integrations | Build with expiring, scoped Sanctum tokens, a [versioned API](docs/api-v1.md), an [OpenAPI draft](docs/openapi.json), domain events and allowlisted [extension providers](docs/extensions.md). |
 
 ## Product principles
+
+<details>
+<summary><strong>How timelines, access controls, messages and trusted extensions work</strong></summary>
 
 ### Chronological before algorithmic
 
@@ -646,9 +752,9 @@ do not follow an account, join a Space, or grant access to its content.
 ### Safety belongs in the core
 
 Visibility, mute, block, moderation, account access, report evidence, and audit
-history are server-side contracts—not frontend decoration.
+history are rules enforced on the server.
 
-### Private means policy-enforced, not magically encrypted
+### Who can read private messages?
 
 Direct Messages and private media are access-controlled by the application.
 Messages are not end-to-end encrypted, and server operators retain normal
@@ -659,8 +765,7 @@ database access.
 The current extension foundation accepts configured local manifests with known
 permissions and UI slots. Administrators can review each manifest,
 compatibility, and active state; deployers explicitly allowlist reviewed
-providers and enforce the same contract with `php artisan
-platform:extensions`. Reviewed schema changes run only from explicit,
+providers and enforce the same contract with `php artisan platform:extensions`. Reviewed schema changes run only from explicit,
 backup-gated CLI commands while providers are disabled; applied source is
 checksum locked and removed source retains its data. Pre-built browser assets
 use explicit content-addressed publication and SRI; their same-origin JavaScript
@@ -668,30 +773,36 @@ is reviewed trusted code, not a sandbox. Remote downloads, arbitrary ZIP
 installation, browser actions, and destructive uninstall are intentionally
 unavailable.
 
+</details>
+
 ## Beta status
 
-> [!IMPORTANT]
-> `0.2.0-beta.1` is the first production-shaped public beta. It is suitable for
-> evaluation and controlled community pilots, but it is not a stable `1.0`
-> release and operators should review the documented boundaries below.
+Use **0.2.0-beta.1** for evaluation and controlled pilots, not sensitive or
+business-critical data. The project has not yet defined a stable 1.0 support,
+upgrade or compatibility policy.
 
-The following are deliberately still outside the supported core:
+- **Messaging:** messages are access-controlled, not end-to-end encrypted.
+  Attachments, delivery receipts and live presence are not part of the beta.
+- **Media and events:** short videos need separate processing. Long-form video,
+  livestreaming, direct object-storage uploads, recurring events, ticketing
+  and public attendee lists are outside the current scope.
+- **Notifications:** the beta does not include calendar sync, reminders,
+  instant email or custom digest schedules.
+- **Operations:** advanced indexed search, a stable JavaScript extension SDK,
+  destructive extension removal and full audit archival and retention tooling
+  are not part of this preview.
 
-- Message attachments, group conversations, realtime presence, and delivery
-  receipts.
-- Audio, additional Story formats, long-form video, livestreaming, and
-  direct-to-object-storage uploads. Short post video remains opt-in and is not
-  enabled in the public beta by default.
-- Recurring events, ticket sales, public attendee directories, reminders, and
-  external calendar or conferencing synchronization.
-- Web/mobile push delivery, instant email, and custom digest schedules.
-- Advanced indexed search, a stable JavaScript UI-slot SDK, and destructive
-  extension uninstall lifecycles.
-- Complete audit archival/export and deployment-specific retention tooling.
-- A production support, upgrade, and compatibility policy.
+## Roadmap
 
-This boundary is intentional: the public source should be honest about what is
-implemented, tested, and supported.
+These are proposed directions, **not shipped features or release commitments**.
+
+| Direction | Next step |
+| :--- | :--- |
+| Group conversations | Extend one-to-one messaging to group chats and voice messages. |
+| Story interactions | Let members react and reply to Stories. |
+| Flexible Spaces | Go beyond the built-in channels with custom channels and deeper activity analytics for each Space. |
+| Installable app | Offer an installable PWA and optional web push with explicit opt-in. |
+| Branded communities | Expand themes into full white-label controls, then add membership plans, subscriptions and a marketplace. |
 
 ## Technology
 
@@ -705,6 +816,8 @@ implemented, tested, and supported.
 | License                | GPL-3.0-or-later                                              |
 
 ## Quick start
+
+The commands below install the default branch, not the development preview.
 
 ### Docker evaluation (recommended)
 
@@ -772,12 +885,17 @@ npm audit --omit=dev
 
 ## Architecture and contracts
 
-The implementation is intentionally documented around boundaries rather than
-only code structure.
+Start with [platform architecture](docs/platform-architecture.md) for the
+overall design, or look up a specific flow below.
+
+<details>
+<summary><strong>Browse the developer guides and API contracts</strong></summary>
 
 | Contract                                         | Documentation                                                                        |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------ |
-| Platform boundaries and extension direction      | [`docs/platform-architecture.md`](docs/platform-architecture.md)                     |
+| Member onboarding and discovery | [First session](docs/community-onboarding.md) · [Search](docs/community-search.md) |
+| Profile curation | [Profile highlights](docs/profile-highlights.md) |
+| Curation and distribution | [Space highlights](docs/space-highlights.md) · [Sharing](docs/post-sharing.md) · [Stories](docs/stories.md) |
 | Reproducible local Docker evaluation              | [`docs/docker.md`](docs/docker.md)                                                     |
 | Idempotent first-community bootstrap              | [`docs/starter-community.md`](docs/starter-community.md)                              |
 | Extension manifests and compatibility inspection | [`docs/extensions.md`](docs/extensions.md)                                           |
@@ -799,6 +917,8 @@ only code structure.
 | Account status and human-reviewed appeals        | [`docs/account-appeals.md`](docs/account-appeals.md)                                 |
 | Personal export and account deletion             | [`docs/privacy-and-data-rights.md`](docs/privacy-and-data-rights.md)                 |
 | Example extension manifest                       | [`extensions/example-polls/extension.json`](extensions/example-polls/extension.json) |
+
+</details>
 
 ## Contributing
 
