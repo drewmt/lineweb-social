@@ -130,7 +130,7 @@ Visitors only see contributions they can access. The next goals at 1, 5, 10,
 
 ### More in development
 
-- **Spaces:** a [welcome for new members](https://github.com/drewmt/lineweb-social/pull/101), illustrated covers, weekly activity for moderators and a personal agenda with calendar export. The exported reminder runs in the calendar app.
+- **Spaces:** illustrated covers, weekly activity for moderators and a personal agenda with calendar export. The exported reminder runs in the calendar app.
 - **Direct chat:** an open conversation checks for replies about every three seconds. Sharing presence and typing is optional, off by default and specific to the conversation.
 
 ## Explore the rest of the platform
@@ -715,7 +715,8 @@ and [roadmap](#roadmap) are separate from this list.
 
 | Area | What you can do |
 | :--- | :--- |
-| Accounts | Verify your email, choose a stable handle and secure sign-in with passkeys or two-factor authentication. Start with an invitation or an optional [first-session guide](docs/community-onboarding.md). |
+| Accounts | Verify your email, choose a stable handle and secure sign-in with passkeys or two-factor authentication. Try the optional [first-session guide](docs/community-onboarding.md). |
+| Joining a Space | After accepting an invitation, look for a [one-time welcome](docs/community-onboarding.md#first-visit-after-accepting-an-invitation) with a highlighted post or a shortcut to write your own. |
 | Profiles | Edit your profile, write a headline, highlight up to three posts and review your activity. Set profile visibility and opt out of discovery. |
 | Timelines | Follow people, mark people and Spaces as Favorites, or combine people, Spaces and topics in [private feeds](docs/personal-feeds.md). Matching posts appear once, newest first. |
 | Search & bookmarks | Search posts, people, Spaces and Unicode hashtags. Organize bookmarks into [private collections](docs/saved-collections.md). Deleting a collection keeps the bookmarks. |
