@@ -20,6 +20,7 @@ use App\Http\Controllers\FollowingFeedController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PeopleController;
+use App\Http\Controllers\PersonalFeedController;
 use App\Http\Controllers\PlatformAppealController;
 use App\Http\Controllers\PostController;
 use App\Http\Controllers\PostDraftController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\PostShareController;
 use App\Http\Controllers\PostVideoController;
 use App\Http\Controllers\ProfilePostHighlightController;
 use App\Http\Controllers\ReelsController;
+use App\Http\Controllers\SavedCollectionController;
 use App\Http\Controllers\SavedPostController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SpaceController;
@@ -94,6 +96,20 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
     Route::get('following', FollowingFeedController::class)->name('following.index');
     Route::get('favorites', [FavoritesController::class, 'index'])->name('favorites.index');
     Route::get('saved', [SavedPostController::class, 'index'])->name('saved.index');
+    Route::prefix('saved/collections')->name('saved.collections.')->group(function () {
+        Route::get('{collection}', [SavedPostController::class, 'showCollection'])
+            ->whereNumber('collection')->name('show');
+        Route::post('/', [SavedCollectionController::class, 'store'])
+            ->middleware('throttle:content-management')->name('store');
+        Route::patch('{collection}', [SavedCollectionController::class, 'update'])
+            ->whereNumber('collection')->middleware('throttle:content-management')->name('update');
+        Route::delete('{collection}', [SavedCollectionController::class, 'destroy'])
+            ->whereNumber('collection')->middleware('throttle:content-management')->name('destroy');
+        Route::put('{collection}/posts/{post}', [SavedCollectionController::class, 'addPost'])
+            ->whereNumber(['collection', 'post'])->middleware('throttle:post-saving')->name('posts.store');
+        Route::delete('{collection}/posts/{post}', [SavedCollectionController::class, 'removePost'])
+            ->whereNumber(['collection', 'post'])->middleware('throttle:post-saving')->name('posts.destroy');
+    });
     Route::get('compose', [PostDraftController::class, 'create'])->name('posts.compose');
     Route::get('drafts', [PostDraftController::class, 'index'])->name('drafts.index');
     Route::post('drafts', [PostDraftController::class, 'store'])
@@ -122,6 +138,18 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
     Route::get('topics/{topic:name}', TopicController::class)
         ->middleware('throttle:community-search')
         ->name('topics.show');
+    Route::prefix('my-feeds')->name('personal-feeds.')->controller(PersonalFeedController::class)->group(function (): void {
+        Route::get('/', 'index')->name('index');
+        Route::get('create', 'create')->name('create');
+        Route::get('sources', 'sources')->middleware('throttle:community-search')->name('sources');
+        Route::post('/', 'store')->middleware('throttle:content-management')->name('store');
+        Route::get('{personalFeed}', 'show')->where('personalFeed', '[1-9][0-9]{0,17}')->name('show');
+        Route::get('{personalFeed}/edit', 'edit')->where('personalFeed', '[1-9][0-9]{0,17}')->name('edit');
+        Route::patch('{personalFeed}', 'update')->where('personalFeed', '[1-9][0-9]{0,17}')
+            ->middleware('throttle:content-management')->name('update');
+        Route::delete('{personalFeed}', 'destroy')->where('personalFeed', '[1-9][0-9]{0,17}')
+            ->middleware('throttle:content-management')->name('destroy');
+    });
     Route::get('notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');
     Route::post('notifications/{notification}/open', [NotificationController::class, 'open'])
