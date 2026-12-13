@@ -18,6 +18,8 @@ All notable project changes will be documented here.
   states without a new search service or database migration.
 - Private collections for saved posts. A bookmark can belong to several
   collections and stays saved when a collection is deleted.
+- Private, named feeds that combine people, Spaces and topics in chronological
+  order without changing follows or Space membership.
 - A privacy-safe Community Onboarding journey for newly verified members, with
   four outcome-based steps, existing-policy Space and People suggestions,
   invitation-aware entry, an optional dismissal preference, personal-export
