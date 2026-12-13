@@ -130,7 +130,7 @@ Visitors only see contributions they can access. The next goals at 1, 5, 10,
 
 ### More in development
 
-- **Personal organization:** combine people, Spaces and topics in [My feeds](https://github.com/drewmt/lineweb-social/pull/103), and sort bookmarks into [saved collections](https://github.com/drewmt/lineweb-social/pull/102).
+- **Personal organization:** combine people, Spaces and topics in [My feeds](https://github.com/drewmt/lineweb-social/pull/103).
 - **Spaces:** a [welcome for new members](https://github.com/drewmt/lineweb-social/pull/101), illustrated covers, weekly activity for moderators and a personal agenda with calendar export. The exported reminder runs in the calendar app.
 - **Direct chat:** an open conversation checks for replies about every three seconds. Sharing presence and typing is optional, off by default and specific to the conversation.
 
@@ -719,7 +719,7 @@ and [roadmap](#roadmap) are separate from this list.
 | Accounts | Verify your email, choose a stable handle and secure sign-in with passkeys or two-factor authentication. Start with an invitation or an optional [first-session guide](docs/community-onboarding.md). |
 | Profiles | Edit your profile, write a headline, highlight up to three posts and review your activity. Set profile visibility and opt out of discovery. |
 | Timelines | Browse chronological posts, follow people or add people and Spaces to a private Favorites timeline. Matching posts appear once. |
-| Search & bookmarks | Search posts, people, Spaces and Unicode hashtags. Save posts to a private reading list. |
+| Search & bookmarks | Search posts, people, Spaces and Unicode hashtags. Organize bookmarks into [private collections](docs/saved-collections.md). Deleting a collection keeps the bookmarks. |
 | Publishing | Write posts, keep private drafts and publish when ready. Share up to four images with alt text, run polls with aggregate results or post [24-hour Stories](docs/stories.md) without a viewer list. |
 | Video | Upload one short clip, wait for processing and watch chronological Reels with access checks on playback. Video is off by default and requires a [dedicated media worker](docs/media.md#video-operator-readiness). |
 | Conversation | Mention someone, comment, reply directly, react with Like, Celebrate or Insightful, copy a link, or [quote and repost](docs/post-sharing.md) within the same Space. |

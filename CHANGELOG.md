@@ -16,6 +16,8 @@ All notable project changes will be documented here.
   filters, bounded previous/next pagination, deterministic ordering, per-page
   visibility enforcement, responsive category navigation and recoverable empty
   states without a new search service or database migration.
+- Private collections for saved posts. A bookmark can belong to several
+  collections and stays saved when a collection is deleted.
 - A privacy-safe Community Onboarding journey for newly verified members, with
   four outcome-based steps, existing-policy Space and People suggestions,
   invitation-aware entry, an optional dismissal preference, personal-export
