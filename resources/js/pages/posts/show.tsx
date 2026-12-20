@@ -47,10 +47,16 @@ import type { SharedPost } from '@/components/social/post-share';
 import type { PostVideoData } from '@/components/social/post-video';
 import { PostVideo } from '@/components/social/post-video';
 import { SpaceCover } from '@/components/social/space-cover';
+import type { PostKind } from '@/components/social/space-tools';
+import { KindLabel } from '@/components/social/space-tools';
+import { WatchButton } from '@/components/social/watch-button';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
 
 type ConversationPost = {
+    kind: PostKind;
+    canResolve: boolean;
+    solution: { id: number; body: string; url: string | null } | null;
     id: number;
     url: string;
     body: string;
@@ -101,6 +107,8 @@ type ConversationPage = {
 };
 
 type ShowPostProps = {
+    canWatch: boolean;
+    watching: boolean;
     post: ConversationPost;
     comments: ConversationPage;
     reportReasons: ReportReason[];
@@ -122,6 +130,8 @@ const publishedLabel = (value: string | null) => {
 const anchored = (url: string) => `${url}#conversation`;
 
 export default function ShowPost({
+    canWatch,
+    watching,
     post,
     comments,
     reportReasons,
@@ -318,7 +328,14 @@ export default function ShowPost({
                                             </Link>
                                         </div>
                                     </div>
-                                    <div className="flex w-full flex-wrap items-center gap-1 border-t border-border/60 pt-2 sm:w-auto sm:shrink-0 sm:gap-2 sm:border-0 sm:pt-0">
+                                    <div className="flex w-full flex-wrap items-center gap-1 border-t border-border/60 pt-2 sm:w-auto sm:gap-2 sm:border-0 sm:pt-0">
+                                        {canWatch && (
+                                            <WatchButton
+                                                kind="threads"
+                                                id={post.id}
+                                                active={watching}
+                                            />
+                                        )}
                                         <AuthoredContentMenu
                                             body={post.body}
                                             canEdit={post.canEdit}
@@ -391,6 +408,10 @@ export default function ShowPost({
                                     </div>
                                 </header>
 
+                                <KindLabel
+                                    kind={post.kind}
+                                    solved={!!post.solution}
+                                />
                                 {post.body !== '' && (
                                     <p className="mt-5 text-[1.04rem] leading-8 whitespace-pre-wrap text-foreground/92">
                                         <MentionText
@@ -401,6 +422,47 @@ export default function ShowPost({
                                     </p>
                                 )}
 
+                                {post.solution && (
+                                    <section className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+                                        <h2 className="text-sm font-extrabold text-emerald-800 dark:text-emerald-200">
+                                            Accepted solution
+                                        </h2>
+                                        <p className="mt-2 line-clamp-4 text-sm leading-6 wrap-anywhere whitespace-pre-wrap">
+                                            {post.solution.body}
+                                        </p>
+                                        {post.solution.url && (
+                                            <a
+                                                className="social-focus mt-2 inline-flex min-h-10 items-center text-sm font-bold text-primary"
+                                                href={post.solution.url}
+                                            >
+                                                View answer
+                                            </a>
+                                        )}
+                                        {post.canResolve && (
+                                            <button
+                                                className="social-focus ml-3 min-h-10 text-sm font-bold"
+                                                onClick={() =>
+                                                    router.delete(
+                                                        '/posts/' +
+                                                            post.id +
+                                                            '/solution',
+                                                        {
+                                                            data: {
+                                                                comment_id:
+                                                                    post
+                                                                        .solution
+                                                                        ?.id,
+                                                            },
+                                                            preserveScroll: true,
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                Reopen
+                                            </button>
+                                        )}
+                                    </section>
+                                )}
                                 {post.mediaItems.length > 0 && (
                                     <PostGallery
                                         media={post.mediaItems}
@@ -566,6 +628,15 @@ export default function ShowPost({
                             ) : (
                                 <div className="mt-4 space-y-3">
                                     <CommentList
+                                        resolution={
+                                            post.canResolve
+                                                ? {
+                                                      accepted:
+                                                          post.solution?.id ??
+                                                          null,
+                                                  }
+                                                : undefined
+                                        }
                                         postId={post.id}
                                         comments={comments.data}
                                         canComment={post.canComment}

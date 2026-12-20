@@ -21,6 +21,7 @@ import type {
 } from '@/components/social/post-gallery-editor';
 import { PostPollEditor } from '@/components/social/post-poll';
 import type { PostPollDraft } from '@/components/social/post-poll';
+import { SchedulePost } from '@/components/social/schedule-post';
 import { Button } from '@/components/ui/button';
 import type { Auth } from '@/types';
 
@@ -249,15 +250,21 @@ export default function Compose({
         form.setData('remove_image', false);
     };
 
-    const saveDraft = () => {
-        form.transform((data) =>
-            draft
-                ? { ...data, _method: 'patch' }
-                : {
-                      ...data,
-                      intent: composerMode === 'video' ? 'video' : 'post',
-                  },
-        );
+    const destination = spaces.find((space) => space.slug === form.data.space);
+    const saveDraft = (time?: string) => {
+        form.transform((data) => ({
+            ...data,
+            ...(draft
+                ? { _method: 'patch' }
+                : { intent: composerMode === 'video' ? 'video' : 'post' }),
+            ...(time
+                ? {
+                      intent: 'schedule',
+                      scheduled_for: time,
+                      audience: destination?.visibility,
+                  }
+                : {}),
+        }));
         form.post(draft ? `/drafts/${draft.id}` : '/drafts', {
             forceFormData: true,
             preserveScroll: true,
@@ -756,8 +763,27 @@ export default function Compose({
                                 </section>
                             )}
 
+                            {destination && (
+                                <div className="flex flex-wrap items-center justify-between gap-1 border-t border-border/60 px-3 py-1 sm:px-5">
+                                    <SchedulePost
+                                        space={destination}
+                                        disabled={
+                                            form.processing ||
+                                            videoForm.processing ||
+                                            !canPublish
+                                        }
+                                        onConfirm={saveDraft}
+                                        error={Object.values(galleryErrors)[0]}
+                                    />
+                                    <span className="px-2 text-xs font-medium text-muted-foreground">
+                                        {visibilityLabel(
+                                            destination.visibility,
+                                        )}
+                                    </span>
+                                </div>
+                            )}
                             <div
-                                className={`${composerMode === 'video' ? 'relative' : 'sticky bottom-[5.75rem] z-20'} flex items-center justify-between gap-3 border-t border-border/70 bg-card/94 px-4 py-3 backdrop-blur-xl sm:static sm:px-6 sm:py-4`}
+                                className={`${composerMode === 'video' ? 'relative' : 'sticky bottom-[5.75rem] z-20'} flex flex-wrap items-center justify-between gap-3 border-t border-border/70 bg-card/94 px-4 py-3 backdrop-blur-xl sm:static sm:px-6 sm:py-4`}
                             >
                                 <div className="flex min-w-0 items-center gap-2">
                                     <span className="text-xs font-bold text-muted-foreground">
@@ -780,7 +806,7 @@ export default function Compose({
                                         type="button"
                                         variant="outline"
                                         disabled={form.processing || !canSave}
-                                        onClick={saveDraft}
+                                        onClick={() => saveDraft()}
                                         className="h-11 rounded-xl px-3 sm:px-4"
                                     >
                                         <FileText
@@ -821,14 +847,14 @@ export default function Compose({
                                     created only when you publish.
                                 </p>
                             </div>
-                            <div className="rounded-[1.4rem] bg-foreground p-5 text-background">
+                            <div className="rounded-[1.4rem] bg-foreground p-5 text-white dark:border dark:bg-card">
                                 <p className="text-xs font-extrabold tracking-[0.12em] text-mint uppercase">
                                     Calm publishing
                                 </p>
-                                <p className="mt-3 text-sm leading-6 text-background/68">
-                                    Take your time. The selected Space can be
-                                    changed before publication, and every
-                                    attachment keeps its accessible description.
+                                <p className="mt-3 text-sm leading-6 text-white/80">
+                                    Schedule up to 90 days ahead. If the Space
+                                    audience changes or you lose access, your
+                                    post stays in drafts.
                                 </p>
                             </div>
                         </aside>

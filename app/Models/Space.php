@@ -20,6 +20,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $slug
  * @property string|null $description
  * @property SpaceVisibility $visibility
+ * @property bool $questions_enabled
+ * @property bool $library_enabled
+ * @property string $theme
  * @property-read bool $is_member
  * @property-read string|null $current_role
  * @property-read int $members_count
@@ -74,7 +77,25 @@ class Space extends Model
     {
         return [
             'visibility' => SpaceVisibility::class,
+            'questions_enabled' => 'boolean',
+            'library_enabled' => 'boolean',
         ];
+    }
+
+    /** @return array{questions: bool, library: bool, theme: string} */
+    public function tools(): array
+    {
+        return [
+            'questions' => $this->questions_enabled ?? false,
+            'library' => $this->library_enabled ?? false,
+            'theme' => $this->theme ?? 'ocean',
+        ];
+    }
+
+    /** @return list<string> */
+    public function postKinds(): array
+    {
+        return ['post', ...($this->questions_enabled ? ['question'] : []), ...($this->library_enabled ? ['resource'] : [])];
     }
 
     /** @return BelongsTo<User, $this> */

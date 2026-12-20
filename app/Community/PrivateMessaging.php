@@ -61,9 +61,9 @@ class PrivateMessaging
         });
     }
 
-    public function markRead(User $viewer, Conversation $conversation): void
+    public function markRead(User $viewer, Conversation $conversation, ?int $through = null): void
     {
-        DB::transaction(function () use ($viewer, $conversation): void {
+        DB::transaction(function () use ($viewer, $conversation, $through): void {
             $lockedConversation = Conversation::query()
                 ->whereKey($conversation)
                 ->lockForUpdate()
@@ -71,12 +71,16 @@ class PrivateMessaging
 
             Gate::forUser($viewer)->authorize('view', $lockedConversation);
 
-            if ($lockedConversation->last_message_id === null) {
+            $target = $through ?? $lockedConversation->last_message_id;
+            if ($target === null || $target <= $lockedConversation->lastReadMessageIdFor($viewer)) {
                 return;
             }
 
+            if ($target !== $lockedConversation->last_message_id) {
+                $lockedConversation->messages()->whereKey($target)->firstOrFail();
+            }
             $lockedConversation->update([
-                $lockedConversation->readColumnFor($viewer) => $lockedConversation->last_message_id,
+                $lockedConversation->readColumnFor($viewer) => $target,
             ]);
         });
     }

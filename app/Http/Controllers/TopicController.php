@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Community\CommunityFeed;
 use App\Community\VisiblePostQuery;
+use App\Community\Watchlist;
 use App\Enums\PostReactionType;
 use App\Enums\ReportReason;
 use App\Models\Topic;
@@ -19,6 +20,7 @@ class TopicController extends Controller
         Topic $topic,
         CommunityFeed $feed,
         VisiblePostQuery $visiblePosts,
+        Watchlist $watches,
     ): Response {
         /** @var User $viewer */
         $viewer = $request->user();
@@ -31,6 +33,8 @@ class TopicController extends Controller
             'selectedSpace' => null,
             'viewMode' => 'topic',
             'topic' => [
+                'id' => $topic->id,
+                'watching' => $watches->has($viewer, 'topics', $topic->id),
                 'name' => $topic->name,
                 'url' => route('topics.show', $topic),
                 'visiblePostCount' => $visiblePosts

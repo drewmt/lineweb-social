@@ -1,505 +1,222 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
-    Blocks,
-    CalendarDays,
-    Camera,
-    Check,
-    ChevronRight,
-    Globe2,
-    Heart,
+    ArrowUpRight,
     MessageCircle,
     Play,
-    Search,
     ShieldCheck,
-    Sparkles,
     UsersRound,
 } from 'lucide-react';
+import CommunityPreview from '@/components/social/community-preview';
 import PublicBrand from '@/components/social/public-brand';
 import type { User } from '@/types';
 
-type WelcomeProps = {
-    auth: { user: User | null };
-};
-
-const foundations = [
+const repository = 'https://github.com/drewmt/lineweb-social';
+const features = [
     {
         icon: UsersRound,
-        title: 'Identity people own',
-        body: 'Rich profiles, follows, privacy controls, and portable API contracts are part of the core.',
-        accent: 'bg-primary/[0.09] text-primary',
+        title: 'Find your circle',
+        body: 'Join a Space for a shared interest, follow people you know and see their updates in chronological order.',
     },
     {
         icon: MessageCircle,
-        title: 'Conversation with context',
-        body: 'Chronological feeds, focused replies, media, polls, shares, and saved posts without an opaque ranking system.',
-        accent: 'bg-mint/30 text-emerald-800 dark:text-mint',
+        title: 'Keep good ideas close',
+        body: 'Turn a question into a shared answer, save a useful post or add a resource for the next person who joins.',
     },
     {
         icon: ShieldCheck,
-        title: 'Safety built in',
-        body: 'Blocking, reporting, moderation queues, account appeals, and auditable operator tools ship together.',
-        accent: 'bg-coral/15 text-orange-700 dark:text-coral',
+        title: 'Set your own boundaries',
+        body: 'Choose who sees your posts, block unwanted contact and report concerns to your community’s moderators.',
     },
-];
-
-const directions = [
-    {
-        icon: Camera,
-        label: 'Visual communities',
-        detail: 'Media-led discovery',
-    },
-    { icon: Play, label: 'Creator networks', detail: 'Focused audiences' },
-    { icon: Globe2, label: 'Local platforms', detail: 'People nearby' },
-    { icon: Blocks, label: 'Niche products', detail: 'Your own model' },
-];
-
-const productSignals = [
-    ['Laravel 13', 'Native foundation'],
-    ['GPL-3.0', 'Open source'],
-    ['Self-hosted', 'Your data'],
 ];
 
 export default function Welcome() {
-    const { auth } = usePage<WelcomeProps>().props;
+    const { auth } = usePage<{ auth: { user: User | null } }>().props;
     const primaryHref = auth.user ? '/feed' : '/register';
 
     return (
         <>
-            <Head title="Open social infrastructure for Laravel">
+            <Head title="A home for your community">
                 <meta
                     name="description"
-                    content="Lineweb Social is a Laravel-native, self-hosted foundation for modern communities and social products."
+                    content="Lineweb Social is an open source, self-hosted community platform built with Laravel. Share updates, answer questions and plan events in your own Spaces."
                 />
             </Head>
-
-            <div className="min-h-screen overflow-hidden bg-background text-foreground">
-                <header className="relative z-30 mx-auto flex max-w-[90rem] items-center justify-between px-5 py-5 sm:px-8 lg:px-12">
-                    <PublicBrand />
-
+            <div className="min-h-screen overflow-clip bg-card text-foreground">
+                <header className="mx-auto flex max-w-[86rem] items-center justify-between gap-2 px-4 py-4 sm:px-8 sm:py-6 lg:px-12">
+                    <PublicBrand className="max-[370px]:gap-1.5 max-[370px]:[&>span:last-child]:text-base" />
                     <nav
-                        className="hidden items-center gap-1 lg:flex"
+                        className="hidden items-center gap-8 text-sm font-semibold text-muted-foreground lg:flex"
                         aria-label="Main navigation"
                     >
                         <a
                             href="#platform"
-                            className="social-focus rounded-full px-4 py-2.5 text-sm font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                            className="social-focus rounded-md py-2 hover:text-primary"
                         >
                             Platform
                         </a>
                         <a
                             href="#principles"
-                            className="social-focus rounded-full px-4 py-2.5 text-sm font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                            className="social-focus rounded-md py-2 hover:text-primary"
                         >
                             Why open
                         </a>
                         <a
-                            href="https://github.com/drewmt/lineweb-social"
-                            className="social-focus rounded-full px-4 py-2.5 text-sm font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+                            href={repository}
+                            className="social-focus flex items-center gap-1 rounded-md py-2 hover:text-primary"
                         >
-                            GitHub
+                            GitHub{' '}
+                            <ArrowUpRight className="size-4" aria-hidden />
                         </a>
                     </nav>
-
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-3 text-sm font-semibold sm:gap-6">
                         {!auth.user && (
                             <Link
                                 href="/login"
-                                className="social-focus hidden rounded-full px-4 py-2.5 text-sm font-extrabold transition-colors hover:bg-secondary sm:inline-flex"
+                                className="social-focus rounded-md py-3 hover:text-primary"
                             >
                                 Log in
                             </Link>
                         )}
                         <Link
                             href={primaryHref}
-                            className="social-focus inline-flex min-h-11 items-center gap-2 rounded-full bg-foreground px-4.5 text-sm font-extrabold text-background transition-transform hover:-translate-y-0.5"
+                            className="social-focus inline-flex min-h-11 items-center gap-3 rounded-full bg-foreground px-4 text-background transition-opacity hover:opacity-85 sm:px-5"
                         >
-                            {auth.user ? 'Open feed' : 'Join now'}
-                            <ArrowRight className="size-4" aria-hidden="true" />
+                            {auth.user ? (
+                                'Open feed'
+                            ) : (
+                                <span>
+                                    Join
+                                    <span className="hidden min-[380px]:inline">
+                                        {' '}
+                                        now
+                                    </span>
+                                </span>
+                            )}
+                            <ArrowRight
+                                className="hidden size-4 sm:block"
+                                aria-hidden
+                            />
                         </Link>
                     </div>
                 </header>
-
                 <main>
-                    <section className="relative mx-auto grid max-w-[90rem] gap-12 px-5 pt-14 pb-20 sm:px-8 sm:pt-20 lg:grid-cols-[minmax(0,.9fr)_minmax(37rem,1.1fr)] lg:items-center lg:gap-9 lg:px-12 lg:pt-24 lg:pb-28">
-                        <div className="pointer-events-none absolute -top-56 right-[-18rem] size-[52rem] rounded-full bg-primary/[0.075] blur-3xl" />
-                        <div className="pointer-events-none absolute top-32 left-[-24rem] size-[34rem] rounded-full bg-mint/15 blur-3xl" />
-
-                        <div className="relative z-10">
-                            <p className="social-eyebrow">
-                                <span className="size-1.5 rounded-full bg-primary" />
-                                The open social foundation for Laravel
+                    <section className="relative mx-auto grid max-w-[86rem] gap-10 px-5 pt-9 pb-16 sm:px-8 sm:pt-14 sm:pb-24 lg:grid-cols-[minmax(0,.94fr)_minmax(0,1.06fr)] lg:items-center lg:gap-8 lg:px-12 lg:pt-16 lg:pb-28 xl:pt-20">
+                        <div className="relative mx-auto max-w-[40rem] lg:mx-0">
+                            <p className="mb-5 flex items-center gap-3 text-[.65rem] font-semibold tracking-[.13em] text-primary uppercase min-[360px]:text-xs sm:mb-7">
+                                <span className="h-0.5 w-7 bg-current" />
+                                Open source social platform
                             </p>
-                            <h1 className="mt-5 max-w-3xl text-[clamp(3.55rem,6.4vw,6.9rem)] leading-[0.86] font-black tracking-[-0.075em] text-balance">
-                                Own the network.
-                                <span className="block text-primary">
-                                    Shape the experience.
+                            <h1 className="text-[clamp(2.8rem,13.4vw,5.75rem)] leading-[.99] font-bold tracking-[-.046em] [word-spacing:.035em] lg:text-[clamp(4rem,6.65vw,5.95rem)]">
+                                A home for <br />
+                                <span className="relative inline-block text-primary">
+                                    your people.
+                                    <svg
+                                        aria-hidden
+                                        className="pointer-events-none absolute top-[111%] right-[4%] w-[53%] fill-current"
+                                        viewBox="0 0 280 19"
+                                    >
+                                        <path d="M2 14C67 -1 195 -6 277 11C280 12 280 14 275 14C185 7 88 10 5 18C0 18 -1 15 2 14Z" />
+                                    </svg>
                                 </span>
                             </h1>
-                            <p className="mt-7 max-w-xl text-lg leading-8 text-muted-foreground sm:text-xl">
-                                Launch a modern community or social startup on a
-                                self-hosted core where identity, conversation,
-                                privacy, and moderation already work together.
+                            <p className="mt-9 max-w-[26em] text-[1.05rem] leading-[1.6] text-muted-foreground sm:mt-12 sm:text-xl">
+                                Share what you’re making, ask for a hand and
+                                plan your next meetup. Keep it all in a
+                                community you control.
                             </p>
-                            <div className="mt-8 flex flex-wrap gap-3">
+                            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm font-semibold sm:mt-9 sm:gap-x-8 sm:text-base">
                                 <Link
                                     href={primaryHref}
-                                    className="social-focus inline-flex min-h-13 items-center gap-2 rounded-full bg-primary px-6 text-sm font-extrabold text-primary-foreground shadow-[0_18px_38px_-20px_color-mix(in_oklab,var(--primary)_90%,transparent)] transition-transform hover:-translate-y-0.5"
+                                    className="social-focus inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-5 text-primary-foreground shadow-[0_8px_20px_-10px_var(--primary)] transition-opacity hover:opacity-90 sm:min-h-14 sm:gap-4 sm:px-7"
                                 >
-                                    {auth.user
-                                        ? 'Enter your community'
-                                        : 'Start your community'}
+                                    {auth.user ? 'Go to feed' : 'Get started'}{' '}
                                     <ArrowRight
-                                        className="size-4"
-                                        aria-hidden="true"
+                                        className="size-[1.1em]"
+                                        aria-hidden
                                     />
                                 </Link>
                                 <a
-                                    href="#platform"
-                                    className="social-focus inline-flex min-h-13 items-center gap-2 rounded-full border border-border bg-card px-6 text-sm font-extrabold transition-colors hover:bg-secondary"
+                                    href="#demo"
+                                    className="social-focus inline-flex min-h-12 items-center gap-2 rounded-lg hover:text-primary"
                                 >
-                                    See what is inside
-                                    <ChevronRight
-                                        className="size-4"
-                                        aria-hidden="true"
+                                    <Play
+                                        className="size-4 fill-current"
+                                        aria-hidden
                                     />
+                                    Try the demo
                                 </a>
                             </div>
-                            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-bold text-muted-foreground">
-                                {[
-                                    'Self-hosted',
-                                    'Chronological',
-                                    'Extensible',
-                                ].map((item) => (
-                                    <span
-                                        key={item}
-                                        className="inline-flex items-center gap-1.5"
-                                    >
-                                        <Check
-                                            className="size-3.5 text-primary"
-                                            strokeWidth={3}
-                                            aria-hidden="true"
-                                        />
-                                        {item}
-                                    </span>
+                        </div>
+                        <div className="relative">
+                            <svg
+                                viewBox="0 0 600 480"
+                                className="pointer-events-none absolute -top-[8%] -left-[3%] w-[115%] fill-none stroke-primary/15"
+                                aria-hidden
+                            >
+                                {[0, 1, 2, 3, 4, 5].map((i) => (
+                                    <path
+                                        key={i}
+                                        transform={`translate(${i * 7} ${i * 5})`}
+                                        d="M45 245C-41 47 211 93 335 192S573 471 482 419C372 359 523 294 575 262S616 120 522 40"
+                                        strokeWidth="1.5"
+                                    />
                                 ))}
-                            </div>
-                        </div>
-
-                        <div className="relative z-10 mx-auto w-full max-w-[46rem] lg:mr-0">
-                            <div className="absolute -inset-10 -z-10 rounded-[5rem] bg-[radial-gradient(circle_at_48%_46%,oklch(0.86_0.11_250_/_0.36),transparent_66%)]" />
-                            <div className="relative overflow-hidden rounded-[2rem] border border-border/85 bg-card shadow-[0_40px_100px_-48px_rgba(15,23,42,.65)]">
-                                <div className="flex h-11 items-center gap-1.5 border-b border-border/70 px-4">
-                                    <span className="size-2.5 rounded-full bg-coral/85" />
-                                    <span className="size-2.5 rounded-full bg-amber-400/80" />
-                                    <span className="size-2.5 rounded-full bg-mint" />
-                                    <span className="mx-auto rounded-full bg-secondary px-10 py-1.5 text-[0.58rem] font-bold text-muted-foreground">
-                                        your-community.social
-                                    </span>
-                                </div>
-
-                                <div className="grid min-h-[28rem] grid-cols-[9.5rem_minmax(0,1fr)] sm:min-h-[31rem] sm:grid-cols-[11.5rem_minmax(0,1fr)]">
-                                    <aside className="border-r border-border/70 bg-secondary/45 p-3 sm:p-4">
-                                        <div className="flex items-center gap-2 px-1">
-                                            <span className="flex size-8 items-center justify-center rounded-xl bg-primary text-white">
-                                                <MessageCircle className="size-4" />
-                                            </span>
-                                            <span className="hidden text-xs font-black tracking-[-0.025em] sm:block">
-                                                Your social
-                                            </span>
-                                        </div>
-                                        <div className="mt-7 space-y-1.5">
-                                            {[
-                                                [UsersRound, 'Home', true],
-                                                [Search, 'Discover', false],
-                                                [
-                                                    MessageCircle,
-                                                    'Messages',
-                                                    false,
-                                                ],
-                                                [CalendarDays, 'Events', false],
-                                            ].map(([Icon, label, active]) => {
-                                                const ItemIcon =
-                                                    Icon as typeof UsersRound;
-
-                                                return (
-                                                    <div
-                                                        key={label as string}
-                                                        className={`flex items-center gap-2 rounded-xl px-2.5 py-2.5 text-[0.67rem] font-extrabold sm:text-xs ${active ? 'bg-primary text-white shadow-sm' : 'text-muted-foreground'}`}
-                                                    >
-                                                        <ItemIcon className="size-4 shrink-0" />
-                                                        <span className="truncate">
-                                                            {label as string}
-                                                        </span>
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                        <div className="mt-7 border-t border-border/70 pt-4">
-                                            <p className="px-1 text-[0.56rem] font-extrabold tracking-[0.12em] text-muted-foreground uppercase">
-                                                Your spaces
-                                            </p>
-                                            {[
-                                                ['makers-studio', 'Makers'],
-                                                ['local-founders', 'Local'],
-                                            ].map(([image, label]) => (
-                                                <div
-                                                    key={image}
-                                                    className="mt-3 flex items-center gap-2"
-                                                >
-                                                    <img
-                                                        src={`/images/space-covers/${image}.webp`}
-                                                        alt=""
-                                                        className="size-8 rounded-lg object-cover"
-                                                    />
-                                                    <span className="truncate text-[0.62rem] font-bold sm:text-[0.68rem]">
-                                                        {label}
-                                                    </span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </aside>
-
-                                    <div className="min-w-0 p-3 sm:p-5">
-                                        <div className="flex items-center justify-between">
-                                            <div>
-                                                <p className="text-[0.58rem] font-extrabold tracking-[0.14em] text-primary uppercase sm:text-[0.65rem]">
-                                                    Your home
-                                                </p>
-                                                <h2 className="mt-1 text-lg font-black tracking-[-0.04em] sm:text-2xl">
-                                                    Good conversations, in
-                                                    order.
-                                                </h2>
-                                            </div>
-                                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-[0.65rem] font-black text-background">
-                                                AM
-                                            </span>
-                                        </div>
-
-                                        <div className="mt-4 flex gap-2 overflow-hidden">
-                                            {[
-                                                ['makers-studio', 'Makers'],
-                                                ['local-founders', 'Local'],
-                                                [
-                                                    'open-source-meetup',
-                                                    'Open source',
-                                                ],
-                                            ].map(([image, label]) => (
-                                                <div
-                                                    key={image}
-                                                    className="min-w-[5.4rem] flex-1"
-                                                >
-                                                    <img
-                                                        src={`/images/space-covers/${image}.webp`}
-                                                        alt=""
-                                                        className="aspect-[1.3] w-full rounded-xl object-cover"
-                                                    />
-                                                    <p className="mt-1.5 truncate text-[0.6rem] font-extrabold sm:text-[0.68rem]">
-                                                        {label}
-                                                    </p>
-                                                </div>
-                                            ))}
-                                        </div>
-
-                                        <article className="mt-4 rounded-[1.35rem] border border-border/70 bg-background p-3.5 sm:p-4">
-                                            <div className="flex items-center gap-2.5">
-                                                <span className="flex size-9 items-center justify-center rounded-full bg-primary text-[0.65rem] font-black text-white">
-                                                    AM
-                                                </span>
-                                                <div>
-                                                    <p className="text-xs font-extrabold sm:text-sm">
-                                                        Andrew Matia
-                                                    </p>
-                                                    <p className="text-[0.58rem] font-semibold text-muted-foreground sm:text-[0.65rem]">
-                                                        Makers Circle · now
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <p className="mt-3 text-xs leading-5 sm:text-[0.9rem] sm:leading-6">
-                                                A strong community gives people
-                                                a clear place, a clear purpose,
-                                                and room to build something
-                                                better.
-                                            </p>
-                                            <div className="mt-4 flex items-center gap-4 border-t border-border/60 pt-3 text-[0.62rem] font-bold text-muted-foreground sm:text-[0.68rem]">
-                                                <span className="inline-flex items-center gap-1.5">
-                                                    <Heart className="size-3.5" />
-                                                    Like
-                                                </span>
-                                                <span className="inline-flex items-center gap-1.5">
-                                                    <MessageCircle className="size-3.5" />
-                                                    8 replies
-                                                </span>
-                                            </div>
-                                        </article>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="absolute -right-2 -bottom-10 hidden w-48 rotate-2 rounded-[1.35rem] bg-[#091325] p-4.5 text-white shadow-2xl sm:block">
-                                <ShieldCheck className="size-5 text-mint" />
-                                <p className="mt-3 text-xs font-black">
-                                    Safety belongs in core.
-                                </p>
-                                <p className="mt-1 text-[0.65rem] leading-4 text-white/55">
-                                    Privacy and moderation are product behavior,
-                                    not add-ons.
-                                </p>
-                            </div>
+                            </svg>
+                            <CommunityPreview />
                         </div>
                     </section>
-
-                    <section className="border-y border-border/70 bg-card/70">
-                        <div className="mx-auto grid max-w-[90rem] grid-cols-3 divide-x divide-border/70">
-                            {productSignals.map(([value, label]) => (
-                                <div
-                                    key={value}
-                                    className="px-3 py-6 text-center sm:px-8 sm:py-8"
-                                >
-                                    <p className="text-sm font-black tracking-[-0.025em] sm:text-lg">
-                                        {value}
-                                    </p>
-                                    <p className="mt-1 text-[0.62rem] font-bold text-muted-foreground sm:text-xs">
-                                        {label}
-                                    </p>
-                                </div>
-                            ))}
-                        </div>
-                    </section>
-
-                    <section
-                        id="platform"
-                        className="mx-auto max-w-[90rem] scroll-mt-10 px-5 py-20 sm:px-8 lg:px-12 lg:py-28"
-                    >
-                        <div className="grid gap-8 lg:grid-cols-[.78fr_1.22fr] lg:items-end">
-                            <div>
-                                <p className="social-eyebrow">
-                                    Core before add-ons
-                                </p>
-                                <h2 className="mt-4 text-4xl leading-[0.96] font-black tracking-[-0.06em] text-balance sm:text-6xl">
-                                    The difficult social boundaries, already
-                                    connected.
-                                </h2>
-                            </div>
-                            <p className="max-w-2xl text-lg leading-8 text-muted-foreground lg:justify-self-end">
-                                Start from coherent identity, visibility,
-                                conversation, and safety—not a collection of
-                                unrelated screens your team must reconcile
-                                later.
-                            </p>
-                        </div>
-
-                        <div className="mt-10 grid gap-3 lg:grid-cols-3">
-                            {foundations.map((item) => (
-                                <article
-                                    key={item.title}
-                                    className="rounded-[1.75rem] border border-border/75 bg-card p-6 shadow-[0_18px_50px_-38px_rgba(15,23,42,.45)] sm:p-7"
-                                >
-                                    <span
-                                        className={`flex size-11 items-center justify-center rounded-2xl ${item.accent}`}
-                                    >
-                                        <item.icon
-                                            className="size-5"
-                                            aria-hidden="true"
+                    <section id="platform" className="bg-background">
+                        <div className="mx-auto max-w-[86rem] px-5 py-14 sm:px-8 sm:py-20 lg:px-12">
+                            <h2 className="text-4xl font-bold tracking-[-.05em] text-balance sm:text-5xl">
+                                Life inside a Space
+                            </h2>
+                            <div className="mt-10 grid gap-9 md:grid-cols-3 lg:gap-16">
+                                {features.map(({ icon: Icon, title, body }) => (
+                                    <article key={title}>
+                                        <Icon
+                                            className="mb-4 size-7 text-primary"
+                                            aria-hidden
                                         />
-                                    </span>
-                                    <h3 className="mt-6 text-xl font-black tracking-[-0.035em]">
-                                        {item.title}
-                                    </h3>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                        {item.body}
-                                    </p>
-                                </article>
-                            ))}
-                        </div>
-                    </section>
-
-                    <section
-                        id="principles"
-                        className="mx-3 overflow-hidden rounded-[2rem] bg-[#091325] text-white sm:mx-5 lg:mx-8"
-                    >
-                        <div className="mx-auto grid max-w-[86rem] gap-12 px-6 py-14 sm:px-10 lg:grid-cols-[.8fr_1.2fr] lg:items-center lg:px-14 lg:py-20">
-                            <div>
-                                <p className="text-[0.68rem] font-extrabold tracking-[0.17em] text-mint uppercase">
-                                    One open core. Many products.
-                                </p>
-                                <h2 className="mt-4 text-4xl leading-[0.96] font-black tracking-[-0.055em] text-balance sm:text-6xl">
-                                    Your community should feel like yours.
-                                </h2>
-                                <p className="mt-5 max-w-xl text-base leading-7 text-white/62">
-                                    Build the visual, professional, creator, or
-                                    local experience your audience needs while
-                                    the shared social contract stays dependable
-                                    below.
-                                </p>
-                            </div>
-
-                            <div className="grid gap-2 sm:grid-cols-2">
-                                {directions.map((direction, index) => (
-                                    <article
-                                        key={direction.label}
-                                        className="group flex min-h-40 flex-col justify-between rounded-[1.45rem] border border-white/10 bg-white/[0.065] p-5 transition-colors hover:bg-white/[0.095]"
-                                    >
-                                        <div className="flex items-start justify-between">
-                                            <span className="flex size-10 items-center justify-center rounded-2xl bg-white text-[#091325]">
-                                                <direction.icon className="size-5" />
-                                            </span>
-                                            <span className="text-[0.62rem] font-black text-white/35">
-                                                0{index + 1}
-                                            </span>
-                                        </div>
-                                        <div>
-                                            <h3 className="font-black tracking-[-0.025em]">
-                                                {direction.label}
-                                            </h3>
-                                            <p className="mt-1 text-xs font-semibold text-white/48">
-                                                {direction.detail}
-                                            </p>
-                                        </div>
+                                        <h3 className="text-xl font-semibold tracking-tight">
+                                            {title}
+                                        </h3>
+                                        <p className="mt-2 max-w-md leading-7 text-muted-foreground">
+                                            {body}
+                                        </p>
                                     </article>
                                 ))}
                             </div>
                         </div>
                     </section>
-
-                    <section className="mx-auto max-w-[90rem] px-5 py-16 sm:px-8 lg:px-12 lg:py-20">
-                        <div className="grid gap-7 rounded-[2rem] border border-border/75 bg-card p-6 sm:p-9 lg:grid-cols-[1fr_auto] lg:items-center lg:p-12">
-                            <div>
-                                <span className="inline-flex size-11 items-center justify-center rounded-2xl bg-primary/[0.09] text-primary">
-                                    <Sparkles className="size-5" />
-                                </span>
-                                <h2 className="mt-5 max-w-3xl text-3xl leading-[1] font-black tracking-[-0.05em] text-balance sm:text-5xl">
-                                    Start with a real social product. Make the
-                                    next version unmistakably yours.
-                                </h2>
-                            </div>
-                            <Link
-                                href={primaryHref}
-                                className="social-focus inline-flex min-h-13 shrink-0 items-center justify-center gap-2 rounded-full bg-primary px-6 text-sm font-extrabold text-white transition-transform hover:-translate-y-0.5"
-                            >
-                                {auth.user
-                                    ? 'Open your feed'
-                                    : 'Create account'}
-                                <ArrowRight
-                                    className="size-4"
-                                    aria-hidden="true"
-                                />
-                            </Link>
+                    <section
+                        id="principles"
+                        className="mx-auto flex max-w-[86rem] flex-col items-start justify-between gap-8 px-5 py-14 sm:px-8 sm:py-20 lg:flex-row lg:items-center lg:px-12"
+                    >
+                        <div className="max-w-2xl">
+                            <h2 className="text-4xl font-bold tracking-[-.05em] text-balance sm:text-5xl">
+                                Your community, your rules.
+                            </h2>
+                            <p className="mt-5 text-lg leading-7 text-muted-foreground">
+                                Lineweb Social runs on your own server. Read the
+                                Laravel source, adapt it to your community and
+                                decide how you handle member data.
+                            </p>
                         </div>
+                        <a
+                            href={repository}
+                            className="social-focus inline-flex min-h-12 items-center gap-3 rounded-full border border-border px-6 font-semibold hover:bg-secondary"
+                        >
+                            Explore on GitHub{' '}
+                            <ArrowUpRight className="size-5" aria-hidden />
+                        </a>
                     </section>
                 </main>
-
-                <footer className="mx-auto flex max-w-[90rem] flex-col gap-3 px-5 pb-8 text-xs font-semibold text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-                    <p>Built for communities that want to own their future.</p>
-                    <div className="flex items-center gap-4">
-                        <a
-                            href="https://github.com/drewmt/lineweb-social"
-                            className="social-focus rounded-md hover:text-foreground"
-                        >
-                            Source
-                        </a>
-                        <span>Open-source beta · GPL-3.0-or-later</span>
-                    </div>
+                <footer className="mx-auto flex max-w-[86rem] flex-wrap items-center justify-between gap-4 border-t px-5 py-8 sm:px-8 lg:px-12">
+                    <PublicBrand />
+                    <span className="text-sm text-muted-foreground">
+                        Open source · GPL-3.0-or-later
+                    </span>
                 </footer>
             </div>
         </>

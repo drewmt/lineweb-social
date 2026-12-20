@@ -21,18 +21,18 @@ const reactionStyles: Record<
 > = {
     like: {
         icon: Heart,
-        active: 'border-rose-500/25 bg-rose-500/10 text-rose-600',
-        idle: 'hover:bg-rose-500/8 hover:text-rose-600',
+        active: 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-300',
+        idle: 'hover:bg-rose-500/8 hover:text-rose-600 dark:hover:text-rose-300',
     },
     celebrate: {
         icon: PartyPopper,
-        active: 'border-amber-500/30 bg-amber-500/12 text-amber-700',
-        idle: 'hover:bg-amber-500/10 hover:text-amber-700',
+        active: 'border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-300',
+        idle: 'hover:bg-amber-500/10 hover:text-amber-700 dark:hover:text-amber-300',
     },
     insightful: {
         icon: Lightbulb,
-        active: 'border-sky-500/25 bg-sky-500/10 text-sky-700',
-        idle: 'hover:bg-sky-500/8 hover:text-sky-700',
+        active: 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+        idle: 'hover:bg-sky-500/8 hover:text-sky-700 dark:hover:text-sky-300',
     },
 };
 
@@ -40,10 +40,12 @@ export function PostReactions({
     postId,
     reactions,
     reactionTypes,
+    compact = false,
 }: {
     postId: number;
     reactions: ReactionSummary;
     reactionTypes: ReactionType[];
+    compact?: boolean;
 }) {
     const [processing, setProcessing] = useState(false);
 
@@ -73,7 +75,12 @@ export function PostReactions({
 
     return (
         <div
-            className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-3"
+            className={
+                compact
+                    ? 'flex flex-wrap items-center min-[360px]:gap-1'
+                    : 'mt-4 flex flex-wrap items-center gap-1.5 border-t border-border/70 pt-3'
+            }
+            role="group"
             aria-label="Post reactions"
         >
             {reactionTypes.map((type) => {
@@ -93,19 +100,22 @@ export function PostReactions({
                         type="button"
                         onClick={() => react(type.value)}
                         disabled={!reactions.canReact || processing}
+                        title={type.label}
                         aria-pressed={selected}
                         aria-label={`${type.label}${count > 0 ? `, ${count}` : ''}`}
-                        className={`social-focus inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-55 ${
+                        className={`social-focus inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-2 text-xs font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-55 max-[359px]:gap-1 max-[359px]:px-1.5 ${
                             selected
                                 ? style.active
                                 : `border-transparent text-muted-foreground ${style.idle}`
                         }`}
                     >
                         <Icon
-                            className={`size-4 ${selected && type.value === 'like' ? 'fill-current' : ''}`}
+                            className={`size-[1.125rem] ${selected && type.value === 'like' ? 'fill-current' : ''}`}
                             aria-hidden="true"
                         />
-                        <span>{type.label}</span>
+                        <span className={compact ? 'sr-only' : undefined}>
+                            {type.label}
+                        </span>
                         {count > 0 && (
                             <span
                                 className={`tabular-nums ${selected ? 'text-current' : 'text-foreground/75'}`}
@@ -116,7 +126,7 @@ export function PostReactions({
                     </button>
                 );
             })}
-            {reactions.total > 0 && (
+            {!compact && reactions.total > 0 && (
                 <span className="ml-auto px-2 text-[0.7rem] font-semibold text-muted-foreground">
                     {reactions.total.toLocaleString()}{' '}
                     {reactions.total === 1 ? 'reaction' : 'reactions'}

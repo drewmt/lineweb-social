@@ -14,6 +14,7 @@ use App\Http\Controllers\CommentReportController;
 use App\Http\Controllers\CommentReportModerationController;
 use App\Http\Controllers\CommunityOnboardingController;
 use App\Http\Controllers\DirectMessageReportController;
+use App\Http\Controllers\EventCalendarController;
 use App\Http\Controllers\FavoritesController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowingFeedController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\PostReactionController;
 use App\Http\Controllers\PostReportController;
 use App\Http\Controllers\PostReportModerationController;
 use App\Http\Controllers\PostShareController;
+use App\Http\Controllers\PostSolutionController;
 use App\Http\Controllers\PostVideoController;
 use App\Http\Controllers\ProfilePostHighlightController;
 use App\Http\Controllers\ReelsController;
@@ -49,11 +51,13 @@ use App\Http\Controllers\SpaceManagementController;
 use App\Http\Controllers\SpaceMemberController;
 use App\Http\Controllers\SpaceMembershipController;
 use App\Http\Controllers\SpaceModerationController;
+use App\Http\Controllers\SpaceToolsController;
 use App\Http\Controllers\StoryController;
 use App\Http\Controllers\StoryImageController;
 use App\Http\Controllers\TopicController;
 use App\Http\Controllers\UserFollowController;
 use App\Http\Controllers\UserRelationshipController;
+use App\Http\Controllers\WatchingController;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,6 +87,8 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
         ->middleware('throttle:content-management')
         ->name('onboarding.dismiss');
     Route::get('feed', FeedController::class)->name('feed');
+    Route::put('feed/seen', [FeedController::class, 'seen'])->middleware('throttle:content-management')->name('feed.seen');
+    Route::get('events/{spaceEvent}/calendar', EventCalendarController::class)->whereNumber('spaceEvent')->name('events.calendar');
     Route::get('reels', ReelsController::class)->name('reels.index');
     Route::get('stories/create', [StoryController::class, 'create'])->name('stories.create');
     Route::post('spaces/{space:slug}/stories', [StoryController::class, 'store'])
@@ -120,6 +126,9 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
     Route::patch('drafts/{post}', [PostDraftController::class, 'update'])
         ->middleware('throttle:post-drafts')
         ->name('drafts.update');
+    Route::patch('drafts/{post}/schedule', [PostDraftController::class, 'schedule'])
+        ->middleware('throttle:post-drafts')
+        ->name('drafts.schedule');
     Route::post('drafts/{post}/publish', [PostDraftController::class, 'publish'])
         ->middleware(['throttle:post-drafts', 'throttle:post-publishing'])
         ->name('drafts.publish');
@@ -150,6 +159,11 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
         Route::delete('{personalFeed}', 'destroy')->where('personalFeed', '[1-9][0-9]{0,17}')
             ->middleware('throttle:content-management')->name('destroy');
     });
+    Route::get('watching', [WatchingController::class, 'index'])->name('watching.index');
+    Route::get('watching/replies/{comment}', [WatchingController::class, 'reply'])->whereNumber('comment')->name('watching.reply');
+    Route::match(['put', 'patch', 'delete'], 'watching/{kind}/{source}', [WatchingController::class, 'update'])
+        ->whereIn('kind', ['topics', 'threads'])->whereNumber('source')
+        ->middleware('throttle:notification-actions')->name('watching.update');
     Route::get('notifications', [NotificationController::class, 'index'])
         ->name('notifications.index');
     Route::post('notifications/{notification}/open', [NotificationController::class, 'open'])
@@ -184,11 +198,14 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
         ->name('messages.start');
     Route::get('messages/{conversation}', [MessageController::class, 'show'])
         ->name('messages.show');
+    Route::match(['get', 'post'], 'messages/{conversation}/activity', [MessageController::class, 'activity'])
+        ->middleware('throttle:message-activity')
+        ->name('messages.activity');
     Route::post('messages/{conversation}', [MessageController::class, 'store'])
         ->middleware('throttle:direct-messaging')
         ->name('messages.store');
     Route::post('messages/{conversation}/read', [MessageController::class, 'read'])
-        ->middleware('throttle:direct-messaging')
+        ->middleware('throttle:message-reads')
         ->name('messages.read');
     Route::post('messages/{conversation}/reports/{directMessage}', [DirectMessageReportController::class, 'store'])
         ->middleware('throttle:message-reporting')
@@ -224,6 +241,8 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
     Route::post('spaces/{space:slug}/events', [SpaceEventController::class, 'store'])
         ->middleware('throttle:space-events')
         ->name('spaces.events.store');
+    Route::put('spaces/{space:slug}/tools', SpaceToolsController::class)
+        ->middleware('throttle:space-moderation')->name('spaces.tools');
     Route::get('spaces/{space:slug}/manage', SpaceManagementController::class)
         ->name('spaces.manage');
     Route::get('spaces/{space:slug}/moderation', SpaceModerationController::class)
@@ -286,6 +305,8 @@ Route::middleware(['auth', 'account.active', 'verified'])->group(function () {
         ->scopeBindings()
         ->middleware('throttle:space-highlights')
         ->name('spaces.posts.highlights.destroy');
+    Route::match(['put', 'delete'], 'posts/{post}/solution', PostSolutionController::class)
+        ->whereNumber('post')->middleware('throttle:content-management')->name('posts.solution');
     Route::get('posts/{post}', [PostController::class, 'show'])
         ->name('posts.show');
     Route::patch('posts/{post}', [PostController::class, 'update'])

@@ -34,7 +34,7 @@ final class PostConversation
      * Build the policy-filtered permalink projection for one post.
      *
      * @return array{
-     *     post: array{id: int, url: string, body: string, media: array{url: string, alt: string, width: int, height: int}|null, mediaItems: list<array{id: int, url: string, alt: string, width: int, height: int}>, publishedAt: string|null, editedAt: string|null, isHighlighted: bool, highlightedAt: string|null, isDraft: bool, isHidden: bool, isSaved: bool, canComment: bool, canReport: bool, canEdit: bool, canDelete: bool, hasReported: bool, commentsCount: int, author: array{name: string, handle: string, profileVisible: bool}, space: array{name: string, slug: string, description: string|null, visibility: string, memberCount: int}},
+     *     post: array{id: int, url: string, body: string, kind: string, canResolve: bool, solution: array{id: int, body: string, url: string}|null, media: array{url: string, alt: string, width: int, height: int}|null, mediaItems: list<array{id: int, url: string, alt: string, width: int, height: int}>, publishedAt: string|null, editedAt: string|null, isHighlighted: bool, highlightedAt: string|null, isDraft: bool, isHidden: bool, isSaved: bool, canComment: bool, canReport: bool, canEdit: bool, canDelete: bool, hasReported: bool, commentsCount: int, author: array{name: string, handle: string, profileVisible: bool}, space: array{name: string, slug: string, description: string|null, visibility: string, memberCount: int}},
      *     comments: array{data: list<array{id: int, body: string, publishedAt: string, editedAt: string|null, isReply: bool, replyTo: array{id: int, author: array{name: string, handle: string, profileVisible: bool}}|null, canReport: bool, canEdit: bool, canDelete: bool, hasReported: bool, author: array{name: string, handle: string, profileVisible: bool}}>, meta: array{currentPage: int, lastPage: int, perPage: int, total: int}, links: array{newer: string|null, older: string|null}}
      * }
      */
@@ -42,7 +42,7 @@ final class PostConversation
     {
         $post->loadMissing([
             'author:id,name,handle',
-            'space:id,name,slug,description,visibility',
+            'space:id,name,slug,description,visibility,questions_enabled,library_enabled',
             'media',
             'mediaItems',
             'video',
@@ -137,8 +137,19 @@ final class PostConversation
             ];
         }
 
+        $solution = $post->displayKind() === 'question'
+            ? $this->visibleComments->solutions($viewer)->whereBelongsTo($post)->first()
+            : null;
+
         return [
             'post' => [
+                'kind' => $post->displayKind(),
+                'canResolve' => $viewer->can('resolveQuestion', $post),
+                'solution' => $solution === null ? null : [
+                    'id' => $solution->id,
+                    'body' => $solution->body,
+                    'url' => $this->urlForComment($viewer, $solution),
+                ],
                 'id' => $post->id,
                 'url' => route('posts.show', $post),
                 'body' => $post->body,

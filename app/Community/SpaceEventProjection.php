@@ -8,9 +8,24 @@ use App\Models\SpaceEvent;
 use App\Models\SpaceEventRsvp;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 final class SpaceEventProjection
 {
+    public const AGENDA_LIMIT = 12;
+
+    /** @return list<array<string, mixed>> */
+    public function agenda(User $viewer, bool $rsvpsOnly = false): array
+    {
+        return array_values($this->base($viewer)
+            ->whereIn('space_id', DB::table('space_members')->select('space_id')->where('user_id', $viewer->id))
+            ->when($rsvpsOnly, fn (Builder $events) => $events->whereHas('rsvps',
+                fn (Builder $rsvps) => $rsvps->where('user_id', $viewer->id)))
+            ->whereNull('cancelled_at')->where('ends_at', '>=', now())
+            ->orderBy('starts_at')->orderBy('id')->limit(self::AGENDA_LIMIT)->get()
+            ->map(fn (SpaceEvent $event): array => $this->for($viewer, $event))->all());
+    }
+
     /** @return list<array<string, mixed>> */
     public function upcoming(User $viewer, Space $space, int $limit = 20): array
     {
@@ -50,8 +65,13 @@ final class SpaceEventProjection
     /** @return Builder<SpaceEvent> */
     public function query(User $viewer, Space $space): Builder
     {
+        return $this->base($viewer)->whereBelongsTo($space);
+    }
+
+    /** @return Builder<SpaceEvent> */
+    private function base(User $viewer): Builder
+    {
         return SpaceEvent::query()
-            ->whereBelongsTo($space)
             ->with([
                 'space' => fn ($spaces) => $spaces
                     ->select(['spaces.id', 'spaces.name', 'spaces.slug', 'spaces.visibility'])

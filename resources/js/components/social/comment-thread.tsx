@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import {
     ArrowRight,
     CornerDownRight,
@@ -150,6 +150,7 @@ function CommentReport({
 }
 
 export function CommentRow({
+    resolution,
     comment,
     reportReasons,
     canReply,
@@ -158,6 +159,7 @@ export function CommentRow({
     onCancelReply,
     postId,
 }: {
+    resolution?: { accepted: number | null };
     comment: SocialComment;
     reportReasons: ReportReason[];
     canReply: boolean;
@@ -274,6 +276,37 @@ export function CommentRow({
                             Reply
                         </button>
                     )}
+                    {resolution && !comment.isReply && (
+                        <button
+                            type="button"
+                            className="social-focus min-h-11 rounded-xl px-2 text-xs font-extrabold text-primary hover:bg-primary/10"
+                            onClick={() => {
+                                const url = '/posts/' + postId + '/solution';
+
+                                if (resolution.accepted === comment.id) {
+                                    router.delete(url, {
+                                        data: { comment_id: comment.id },
+                                        preserveScroll: true,
+                                    });
+                                } else {
+                                    router.put(
+                                        url,
+                                        {
+                                            comment_id: comment.id,
+                                            previous_id: resolution.accepted,
+                                        },
+                                        { preserveScroll: true },
+                                    );
+                                }
+                            }}
+                        >
+                            {resolution.accepted === comment.id
+                                ? 'Reopen question'
+                                : resolution.accepted
+                                  ? 'Replace solution'
+                                  : 'Accept solution'}
+                        </button>
+                    )}
                     {comment.hasReported ? (
                         <span className="inline-flex min-h-11 items-center gap-1 px-2 text-[0.68rem] font-bold text-muted-foreground">
                             <Flag className="size-3" aria-hidden="true" />
@@ -326,6 +359,7 @@ export function CommentComposer({
     onPublished?: () => void;
     onCancel?: () => void;
 }) {
+    const viewerName = usePage().props.auth.user?.name ?? 'You';
     const { data, setData, post, processing, errors, reset } = useForm({
         body: '',
         parent_id: parent?.id ?? null,
@@ -375,7 +409,10 @@ export function CommentComposer({
                 </div>
             )}
             <div className="flex items-start gap-2.5">
-                <AvatarMark name="You" className="mt-1 size-8" />
+                <AvatarMark
+                    name={viewerName}
+                    className="mt-1 hidden size-8 min-[360px]:flex"
+                />
                 <div className="min-w-0 flex-1">
                     <div className="social-input-surface flex items-end gap-2 rounded-2xl p-1.5 pl-3.5">
                         <textarea
@@ -387,17 +424,13 @@ export function CommentComposer({
                             rows={1}
                             required
                             autoFocus={parent !== undefined}
-                            placeholder={
-                                parent
-                                    ? `Reply to ${parent.name}`
-                                    : 'Add to the conversation'
-                            }
+                            placeholder={parent ? 'Reply…' : 'Add a comment…'}
                             aria-label={
                                 parent
                                     ? `Write a reply to ${parent.name}`
                                     : 'Add a comment'
                             }
-                            className="social-focus min-h-9 flex-1 resize-none border-0 bg-transparent py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground/75 focus-visible:ring-0"
+                            className="social-focus field-sizing-content max-h-40 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent py-3 text-base leading-5 outline-none placeholder:text-muted-foreground focus-visible:ring-0 sm:text-sm"
                         />
                         <Button
                             type="submit"
@@ -420,11 +453,13 @@ export function CommentComposer({
 }
 
 export function CommentList({
+    resolution,
     postId,
     comments,
     canComment,
     reportReasons,
 }: {
+    resolution?: { accepted: number | null };
     postId: number;
     comments: SocialComment[];
     canComment: boolean;
@@ -434,6 +469,7 @@ export function CommentList({
 
     return comments.map((comment) => (
         <CommentRow
+            resolution={resolution}
             key={comment.id}
             postId={postId}
             comment={comment}
@@ -459,50 +495,53 @@ export function CommentThread({
     reportReasons,
 }: CommentThreadProps) {
     const [expanded, setExpanded] = useState(comments.length > 0);
-    const visibleComments = expanded ? comments : [];
 
     return (
-        <section className="mt-4 border-t pt-3" aria-label="Post discussion">
+        <section className="mt-1 border-t pt-2" aria-label="Post discussion">
             <div className="flex items-center justify-between gap-3">
                 <button
                     type="button"
                     onClick={() => setExpanded((open) => !open)}
+                    aria-controls={`discussion-${postId}`}
                     aria-expanded={expanded}
                     className="social-focus inline-flex min-h-10 items-center gap-2 rounded-xl px-2.5 text-sm font-extrabold text-muted-foreground transition-colors hover:bg-secondary/60 hover:text-foreground"
                 >
                     <MessageCircle className="size-4" aria-hidden="true" />
                     {commentsCount === 0
-                        ? 'Start a discussion'
+                        ? canComment
+                            ? 'Comment'
+                            : 'Discussion'
                         : `${commentsCount.toLocaleString()} ${commentsCount === 1 ? 'comment' : 'comments'}`}
                 </button>
-                {commentsCount > comments.length && (
-                    <Link
-                        href={`${postUrl}#conversation`}
-                        className="social-focus inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold text-primary transition-colors hover:bg-primary/8"
-                    >
-                        View all
-                        <ArrowRight className="size-3.5" aria-hidden="true" />
-                    </Link>
+                <Link
+                    href={`${postUrl}#conversation`}
+                    className="social-focus inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2.5 text-xs font-extrabold text-primary transition-colors hover:bg-primary/8"
+                >
+                    {commentsCount > comments.length
+                        ? 'View all'
+                        : 'Open thread'}
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
+            </div>
+            <div
+                id={`discussion-${postId}`}
+                hidden={!expanded}
+                className="mt-3 space-y-2.5"
+            >
+                <CommentList
+                    postId={postId}
+                    comments={comments}
+                    canComment={canComment}
+                    reportReasons={reportReasons}
+                />
+                {canComment ? (
+                    <CommentComposer postId={postId} />
+                ) : (
+                    <p className="rounded-xl bg-secondary/45 px-3 py-2.5 text-xs font-semibold text-muted-foreground">
+                        Join this Space to take part in the discussion.
+                    </p>
                 )}
             </div>
-
-            {expanded && (
-                <div className="mt-3 space-y-2.5">
-                    <CommentList
-                        postId={postId}
-                        comments={visibleComments}
-                        canComment={canComment}
-                        reportReasons={reportReasons}
-                    />
-                    {canComment ? (
-                        <CommentComposer postId={postId} />
-                    ) : (
-                        <p className="rounded-xl bg-secondary/45 px-3 py-2.5 text-xs font-semibold text-muted-foreground">
-                            Join this Space to take part in the discussion.
-                        </p>
-                    )}
-                </div>
-            )}
         </section>
     );
 }

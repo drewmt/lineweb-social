@@ -16,6 +16,79 @@ class DirectMessagingTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_read_receipts_have_their_own_budget_and_cannot_consume_the_send_limit(): void
+    {
+        [$first, $second] = User::factory()->count(2)->create();
+        $thread = Conversation::between($first, $second);
+        $this->actingAs($first);
+        for ($i = 0; $i < 15; $i++) {
+            $this->post(route('messages.store', $thread), ['body' => "Post {$i}"])->assertRedirect();
+            $this->post(route('messages.read', $thread))->assertRedirect();
+        }
+        $this->post(route('messages.store', $thread), ['body' => 'Next reply'])->assertRedirect();
+    }
+
+    public function test_read_checkpoint_cannot_acknowledge_unseen_or_unrelated_replies(): void
+    {
+        [$first, $second, $outside] = User::factory()->count(3)->create();
+        $thread = Conversation::between($first, $second);
+        $other = Conversation::between($first, $outside);
+        $this->actingAs($first)->post(route('messages.store', $thread), ['body' => 'Displayed']);
+        $seen = $thread->refresh()->last_message_id;
+        $this->post(route('messages.store', $other), ['body' => 'Another conversation']);
+        $this->post(route('messages.store', $thread), ['body' => 'Not loaded yet']);
+        $url = route('messages.read', $thread);
+        $this->actingAs($second)->post($url, ['through' => $seen])->assertRedirect();
+        $this->assertSame($seen, $thread->refresh()->lastReadMessageIdFor($second));
+        $this->postJson($url, ['through' => $other->refresh()->last_message_id])->assertNotFound();
+        $this->post($url, ['through' => $thread->last_message_id])->assertRedirect();
+        $this->post($url, ['through' => $seen])->assertRedirect();
+        $this->assertSame($thread->last_message_id, $thread->refresh()->lastReadMessageIdFor($second));
+    }
+
+    public function test_activity_is_private_transient_scoped_and_respects_blocks(): void
+    {
+        [$first, $second, $outside] = User::factory()->count(3)->create();
+        $thread = Conversation::between($first, $second);
+        $url = "/messages/{$thread->id}/activity";
+        $other = Conversation::between($first, $outside);
+        $this->actingAs($outside)->getJson($url)->assertForbidden();
+        $this->postJson($url, ['state' => 'typing'])->assertForbidden();
+        $this->actingAs($first)->getJson($url.'?state=here')->assertOk();
+        $this->actingAs($second)->getJson($url)->assertExactJson([
+            'canSend' => true, 'latest' => null, 'activity' => null,
+        ]);
+        $this->actingAs($first)->postJson($url, ['state' => 'text'])->assertUnprocessable();
+        $this->postJson($url, ['state' => 'typing'])->assertOk();
+        $this->getJson($url)->assertJsonPath('activity', null);
+        $this->actingAs($outside)->getJson("/messages/{$other->id}/activity")->assertJsonPath('activity', null);
+        $this->actingAs($second)->getJson($url)->assertJsonPath('activity', 'typing');
+        $this->travel(10)->seconds();
+        $this->getJson($url)->assertJsonPath('activity', null);
+        $this->actingAs($first)->postJson($url, ['state' => 'here'])->assertOk();
+        $this->actingAs($second)->getJson($url)->assertJsonPath('activity', 'here');
+        $this->actingAs($first)->postJson($url, ['state' => 'leave'])->assertOk();
+        $this->actingAs($second)->getJson($url)->assertJsonPath('activity', null);
+        $this->actingAs($first)->postJson($url, ['state' => 'typing'])->assertOk();
+        $this->actingAs($second)->post(route('people.block', $first))->assertRedirect();
+        $this->getJson($url)->assertExactJson(['canSend' => false, 'latest' => null, 'activity' => null]);
+        $this->actingAs($first)->postJson($url, ['state' => 'typing'])->assertForbidden();
+        $this->assertDatabaseCount('direct_messages', 0);
+    }
+
+    public function test_activity_signals_new_messages_without_exposing_text_or_marking_them_read(): void
+    {
+        [$first, $second] = User::factory()->count(2)->create();
+        $thread = Conversation::between($first, $second);
+        $url = "/messages/{$thread->id}/activity";
+        $this->actingAs($first)->postJson($url, ['state' => 'typing'])->assertOk();
+        $this->post(route('messages.store', $thread), ['body' => 'First reply'])->assertRedirect();
+        $this->actingAs($second)->getJson($url)->assertExactJson([
+            'canSend' => true, 'latest' => DirectMessage::query()->sole()->id, 'activity' => null,
+        ])->assertHeader('Cache-Control', 'no-store, private');
+        $this->assertSame(0, $thread->refresh()->lastReadMessageIdFor($second));
+    }
+
     public function test_member_can_start_one_canonical_conversation_and_send_messages(): void
     {
         $andrew = User::factory()->create([

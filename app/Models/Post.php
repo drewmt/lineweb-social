@@ -20,6 +20,11 @@ use Illuminate\Support\Carbon;
  * @property string $body
  * @property int|null $shared_post_id
  * @property Carbon|null $published_at
+ * @property Carbon|null $scheduled_for
+ * @property string|null $schedule_visibility
+ * @property string|null $schedule_issue
+ * @property int $schedule_version
+ * @property string $kind
  * @property Carbon|null $edited_at
  * @property Carbon|null $hidden_at
  * @property int|null $hidden_by
@@ -71,6 +76,7 @@ class Post extends Model
         'user_id',
         'body',
         'shared_post_id',
+        'kind',
         'published_at',
         'edited_at',
         'hidden_at',
@@ -83,9 +89,16 @@ class Post extends Model
     {
         return [
             'published_at' => 'immutable_datetime',
+            'scheduled_for' => 'immutable_datetime',
+            'schedule_version' => 'integer',
             'edited_at' => 'immutable_datetime',
             'hidden_at' => 'immutable_datetime',
         ];
+    }
+
+    public function displayKind(): string
+    {
+        return in_array($this->kind, $this->space->postKinds(), true) ? $this->kind : 'post';
     }
 
     /** @return BelongsTo<Space, $this> */

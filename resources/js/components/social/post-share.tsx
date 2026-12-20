@@ -98,9 +98,11 @@ export function SharedPostPreview({
 export function PostShareAction({
     post,
     compact = false,
+    responsive = false,
 }: {
     post: ShareablePost;
     compact?: boolean;
+    responsive?: boolean;
 }) {
     const [open, setOpen] = useState(false);
     const {
@@ -133,13 +135,24 @@ export function PostShareAction({
         <>
             <button
                 type="button"
+                title="Repost"
                 onClick={() => setOpen(true)}
-                className={`social-focus inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${
-                    compact ? 'px-2.5' : ''
+                className={`social-focus inline-flex items-center gap-1.5 rounded-xl text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${
+                    responsive
+                        ? 'min-h-10 justify-center px-2 sm:px-2.5'
+                        : compact
+                          ? 'min-h-9 px-2.5'
+                          : 'min-h-9 px-3'
                 }`}
             >
-                <Repeat2 className="size-3.5" aria-hidden="true" />
-                Repost
+                <Repeat2 className="size-[1.125rem]" aria-hidden="true" />
+                <span
+                    className={
+                        responsive ? 'sr-only sm:not-sr-only' : undefined
+                    }
+                >
+                    Repost
+                </span>
             </button>
 
             <Dialog open={open} onOpenChange={setOpen}>

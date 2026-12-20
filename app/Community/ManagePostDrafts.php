@@ -14,6 +14,7 @@ use App\Models\PostMedia;
 use App\Models\PostVideo;
 use App\Models\Space;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -44,6 +45,7 @@ final class ManagePostDrafts
         array $uploads,
         array $altTexts,
         ?PostPollDefinition $poll = null,
+        ?CarbonImmutable $scheduledFor = null,
     ): Post {
         Gate::forUser($author)->authorize('createPost', $space);
 
@@ -63,6 +65,7 @@ final class ManagePostDrafts
                 $altTexts,
                 $normalized,
                 $poll,
+                $scheduledFor,
                 &$newPaths,
             ): Post {
                 User::query()
@@ -90,6 +93,7 @@ final class ManagePostDrafts
 
                 $this->attachGallery($draft, $normalized, $altTexts, $newPaths);
                 $this->polls->replace($draft, $poll);
+                $this->schedule($draft, $space, $scheduledFor);
 
                 return $draft->load([
                     'space:id,name,slug,visibility',
@@ -119,6 +123,7 @@ final class ManagePostDrafts
         array $altTexts,
         array $retainedMediaAltTexts,
         ?PostPollDefinition $poll = null,
+        ?CarbonImmutable $scheduledFor = null,
     ): Post {
         return $this->saveExisting(
             $author,
@@ -130,6 +135,7 @@ final class ManagePostDrafts
             $retainedMediaAltTexts,
             $poll,
             publish: false,
+            scheduledFor: $scheduledFor,
         );
     }
 
@@ -206,6 +212,7 @@ final class ManagePostDrafts
         array $retainedMediaAltTexts,
         ?PostPollDefinition $poll,
         bool $publish,
+        ?CarbonImmutable $scheduledFor = null,
     ): Post {
         Gate::forUser($author)->authorize('createPost', $space);
 
@@ -228,6 +235,7 @@ final class ManagePostDrafts
                 $altTexts,
                 $retainedMediaAltTexts,
                 $publish,
+                $scheduledFor,
                 $normalized,
                 $poll,
                 &$newPaths,
@@ -251,7 +259,7 @@ final class ManagePostDrafts
                         ]);
                     }
 
-                    if ($publish && $video->status !== PostVideo::STATUS_READY) {
+                    if (($publish || $scheduledFor !== null) && $video->status !== PostVideo::STATUS_READY) {
                         throw ValidationException::withMessages([
                             'video' => 'Wait for the video to finish processing before publishing.',
                         ]);
@@ -281,7 +289,7 @@ final class ManagePostDrafts
                     }
                 }
 
-                $lockedDraft->update([
+                $lockedDraft->forceFill(['schedule_issue' => null])->update([
                     'space_id' => $space->getKey(),
                     'body' => trim($body),
                     'published_at' => $publish ? now() : null,
@@ -297,6 +305,7 @@ final class ManagePostDrafts
                     $obsoleteFiles,
                 );
                 $this->polls->replace($lockedDraft, $poll);
+                $this->schedule($lockedDraft, $space, $scheduledFor);
 
                 if ($publish) {
                     $this->topics->sync($lockedDraft);
@@ -320,6 +329,21 @@ final class ManagePostDrafts
         }
 
         return $saved;
+    }
+
+    private function schedule(Post $draft, Space $space, ?CarbonImmutable $time): void
+    {
+        if ($time === null) {
+            return;
+        }
+        if (config('media.video.enabled') !== true && $draft->video()->exists()) {
+            throw ValidationException::withMessages(['video' => 'Video publishing is disabled.']);
+        }
+        $draft->forceFill([
+            'scheduled_for' => $time,
+            'schedule_visibility' => $space->visibility->value,
+            'schedule_version' => $draft->schedule_version + 1,
+        ])->save();
     }
 
     /**

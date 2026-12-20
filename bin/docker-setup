@@ -47,7 +47,7 @@ if [ ! -f .env.docker ]; then
         printf '%s\n' 'MAIL_MAILER=log'
         printf '%s\n' 'MAIL_FROM_ADDRESS=hello@example.com'
         printf '%s\n' 'MAIL_FROM_NAME="${APP_NAME}"'
-        printf '%s\n' 'LINEWEB_SOCIAL_CORE_VERSION=0.2.0-beta.1'
+        printf '%s\n' 'LINEWEB_SOCIAL_CORE_VERSION=0.2.0'
         printf '%s\n' 'VITE_APP_NAME="${APP_NAME}"'
     } > .env.docker
 

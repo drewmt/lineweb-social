@@ -1,7 +1,6 @@
 # Security policy
 
-Lineweb Social is currently available as a public beta. Security fixes are
-provided on a best-effort basis for the latest `0.2.x` beta and the
+Security fixes are provided on a best-effort basis for the latest `0.2.x` release and the
 `main` branch only.
 
 Report vulnerabilities through GitHub private vulnerability reporting rather
@@ -13,4 +12,4 @@ Security-sensitive areas include authorization boundaries between spaces, authen
 
 No bounty program or guaranteed response-time commitment exists. Production
 operators should evaluate the code, configure infrastructure securely, and
-track every beta update until a stable release policy is published.
+review release notes and apply relevant security updates.

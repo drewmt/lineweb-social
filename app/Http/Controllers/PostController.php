@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Community\ManageAuthoredContent;
 use App\Community\PostConversation;
 use App\Community\PublishPost;
+use App\Community\Watchlist;
 use App\Enums\PostReactionType;
 use App\Enums\ReportReason;
 use App\Http\Requests\StorePostRequest;
@@ -20,7 +21,7 @@ use Inertia\Response;
 
 class PostController extends Controller
 {
-    public function show(Request $request, Post $post, PostConversation $conversation): Response
+    public function show(Request $request, Post $post, PostConversation $conversation, Watchlist $watches): Response
     {
         Gate::authorize('view', $post);
 
@@ -29,6 +30,8 @@ class PostController extends Controller
 
         return Inertia::render('posts/show', [
             ...$conversation->for($user, $post),
+            'watching' => $watches->has($user, 'threads', $post->id),
+            'canWatch' => $post->published_at !== null && $post->hidden_at === null && ! $user->hasMuted($post->author),
             'reportReasons' => ReportReason::options(),
             'reactionTypes' => PostReactionType::options(),
         ]);
@@ -48,6 +51,7 @@ class PostController extends Controller
             $request->galleryUploads(),
             $request->galleryAltTexts(),
             $request->pollDefinition(),
+            $request->string('kind', 'post')->toString(),
         );
 
         return back()->with('status', 'Post published.');

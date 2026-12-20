@@ -37,6 +37,7 @@ final class PublishPost
         array $uploads,
         array $altTexts,
         ?PostPollDefinition $poll = null,
+        string $kind = 'post',
     ): Post {
         /** @var list<NormalizedImage> $normalized */
         $normalized = array_map(
@@ -55,12 +56,14 @@ final class PublishPost
                 $altTexts,
                 $normalized,
                 $poll,
+                $kind,
                 $disk,
                 &$paths,
             ): Post {
                 $post = $space->posts()->create([
                     'user_id' => $author->getKey(),
                     'body' => trim($body),
+                    'kind' => $kind,
                     'published_at' => now(),
                 ]);
 

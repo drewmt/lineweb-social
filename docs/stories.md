@@ -70,9 +70,8 @@ logs remain subject to the deployer's own retention policy.
 Stories are implemented in core because visibility, block behavior, media
 authorization, expiry, and account deletion are shared platform invariants. The
 presentation may later become replaceable after the JavaScript UI-slot contract
-is stable. Reels remain outside the core until the project defines video
-transcoding, object quotas, delivery, captions, copyright handling, reporting,
-and moderation operations.
+is stable. [Reels](media.md#video-operator-readiness) are separate from
+Stories and require the opt-in video processing pipeline.
 
 The initial Stories slice is web-first. A versioned bearer API contract should
 be added before a native client depends on it.

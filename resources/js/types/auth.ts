@@ -3,6 +3,7 @@ export type User = {
     name: string;
     handle: string;
     headline: string | null;
+    cover_theme?: 'ocean' | 'forest' | 'sunset' | 'iris';
     email: string;
     bio: string | null;
     location: string | null;

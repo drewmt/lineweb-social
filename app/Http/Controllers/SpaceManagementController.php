@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Community\CommunityBriefing;
 use App\Enums\ReportStatus;
 use App\Enums\SpaceRole;
 use App\Models\Space;
@@ -18,7 +19,7 @@ use Inertia\Response;
 
 class SpaceManagementController extends Controller
 {
-    public function __invoke(Request $request, Space $space): Response
+    public function __invoke(Request $request, Space $space, CommunityBriefing $briefing): Response
     {
         Gate::authorize('moderate', $space);
 
@@ -106,6 +107,8 @@ class SpaceManagementController extends Controller
             ->all();
 
         return Inertia::render('spaces/manage', [
+            'tools' => $space->tools(),
+            'activity' => $briefing->activity($actor, $space),
             'space' => [
                 'name' => $space->name,
                 'slug' => $space->slug,

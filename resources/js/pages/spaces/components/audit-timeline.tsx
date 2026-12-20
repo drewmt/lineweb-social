@@ -6,6 +6,7 @@ type AuditTimelineProps = {
 };
 
 const actionLabels: Record<string, string> = {
+    'tools.updated': 'Space tools updated',
     'starter.provisioned': 'provisioned the starter community',
     'invitation.sent': 'sent an invitation',
     'invitation.accepted': 'accepted an invitation',

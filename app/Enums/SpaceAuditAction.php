@@ -4,6 +4,7 @@ namespace App\Enums;
 
 enum SpaceAuditAction: string
 {
+    case ToolsUpdated = 'tools.updated';
     case StarterProvisioned = 'starter.provisioned';
     case InvitationSent = 'invitation.sent';
     case InvitationAccepted = 'invitation.accepted';

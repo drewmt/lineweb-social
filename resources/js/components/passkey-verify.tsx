@@ -65,7 +65,7 @@ export default function PasskeyVerify({
                     <Separator className="w-full" />
                 </div>
                 <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-3 text-[0.62rem] font-bold tracking-[0.08em] text-muted-foreground">
+                    <span className="bg-card px-3 text-[0.62rem] font-bold tracking-[0.08em] text-muted-foreground">
                         {separator ?? 'Or continue with email'}
                     </span>
                 </div>

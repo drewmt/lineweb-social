@@ -15,10 +15,18 @@ export function AvatarMark({
     name: string;
     className?: string;
 }) {
-    const hue = [...name].reduce(
-        (total, character) => total + character.charCodeAt(0),
+    const index = Array.from(name).reduce(
+        (hash, character) => (hash * 31 + character.charCodeAt(0)) >>> 0,
         0,
     );
+    const colors = [
+        '#5946af',
+        '#206797',
+        '#176754',
+        '#974b32',
+        '#304dc0',
+        '#954264',
+    ];
 
     return (
         <span
@@ -27,7 +35,7 @@ export function AvatarMark({
                 className,
             )}
             style={{
-                background: `linear-gradient(145deg, hsl(${hue % 360} 72% 55%), hsl(${(hue + 36) % 360} 70% 38%))`,
+                backgroundColor: colors[index % colors.length],
             }}
             aria-hidden="true"
         >

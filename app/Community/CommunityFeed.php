@@ -30,6 +30,7 @@ final class CommunityFeed
         private readonly CommentReplyProjection $replyContexts,
         private readonly PostShareProjection $shares,
         private readonly VisiblePostQuery $visiblePosts,
+        private readonly VisibleCommentQuery $visibleComments,
         private readonly PostPollProjection $polls,
     ) {}
 
@@ -105,6 +106,48 @@ final class CommunityFeed
         }
 
         return $this->project($user, $query->limit($highlightedOnly ? 3 : 30)->get());
+    }
+
+    /** @return array{posts: list<FeedPost>, spacePages: array{previous: ?string, next: ?string}} */
+    public function catchUp(User $user, CommunityBriefing $briefing): array
+    {
+        return $this->page($user, $this->postQuery($user)->whereIn('posts.id', $briefing->unread($user)->select('posts.id')));
+    }
+
+    /** @return array{posts: list<FeedPost>, spacePages: array{previous: ?string, next: ?string}} */
+    public function spacePage(User $user, Space $space, string $tab, string $search): array
+    {
+        $query = $this->postQuery($user, $space);
+        if ($tab === 'library' && $space->library_enabled) {
+            $query->where('posts.kind', 'resource');
+        } elseif (in_array($tab, ['questions', 'open', 'solved'], true) && $space->questions_enabled) {
+            $query->where('posts.kind', 'question');
+            if ($tab !== 'questions') {
+                $query->whereIn('posts.id', $this->visibleComments->solutions($user)->select('post_id'), 'and', $tab === 'open');
+            }
+        } else {
+            abort_unless($tab === 'all', 404);
+        }
+
+        if ($search !== '') {
+            $query->where('posts.body', 'like', '%'.$search.'%');
+        }
+
+        return $this->page($user, $query);
+    }
+
+    /**
+     * @param  Builder<Post>  $query
+     * @return array{posts: list<FeedPost>, spacePages: array{previous: ?string, next: ?string}}
+     */
+    private function page(User $user, Builder $query): array
+    {
+        $page = $query->latest('posts.published_at')->latest('posts.id')->simplePaginate(30)->withQueryString();
+
+        return [
+            'posts' => $this->project($user, $page->getCollection()),
+            'spacePages' => ['previous' => $page->previousPageUrl(), 'next' => $page->nextPageUrl()],
+        ];
     }
 
     /**
@@ -189,6 +232,9 @@ final class CommunityFeed
     private function project(User $user, Collection $posts): array
     {
         $reactionProjection = $this->reactions->forPosts($posts, $user);
+        $questions = $posts->filter(fn (Post $post): bool => $post->displayKind() === 'question');
+        $solved = $questions->isEmpty() ? [] : $this->visibleComments->solutions($user)
+            ->whereIn('post_id', $questions->modelKeys())->pluck('post_id')->all();
         $shareProjection = $this->shares->forPosts($posts, $user);
         $pollProjection = $this->polls->forPosts($posts, $user);
 
@@ -240,6 +286,8 @@ final class CommunityFeed
             ->map(fn (Post $post): array => [
                 'id' => $post->id,
                 'url' => route('posts.show', $post),
+                'kind' => $post->displayKind(),
+                'solved' => in_array($post->id, $solved, true),
                 'body' => $post->body,
                 'mentions' => $this->mentions->forBody($post->body, $resolvedMentions),
                 'topics' => $post->topics

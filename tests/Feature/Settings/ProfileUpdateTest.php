@@ -14,6 +14,17 @@ class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_members_choose_a_profile_cover_from_the_supported_palette(): void
+    {
+        $user = User::factory()->create();
+        $this->actingAs($user)->patch(route('profile.update'), $this->profilePayload($user, ['cover_theme' => 'custom']))
+            ->assertSessionHasErrors('cover_theme');
+        $this->patch(route('profile.update'), $this->profilePayload($user, ['cover_theme' => 'forest']))
+            ->assertSessionHasNoErrors();
+        $this->get(route('people.show', $user->refresh()))->assertInertia(fn (Assert $page) => $page
+            ->where('profile.coverTheme', 'forest'));
+    }
+
     public function test_profile_page_is_displayed()
     {
         $user = User::factory()->create();

@@ -11,6 +11,11 @@ use App\Models\User;
 
 class SpacePolicy
 {
+    public function configure(User $user, Space $space): bool
+    {
+        return $space->owner_id === $user->getKey();
+    }
+
     public function create(User $user): bool
     {
         return $user->hasVerifiedEmail();

@@ -233,6 +233,22 @@ export default function EventShow({ event, status }: EventShowProps) {
                                 </div>
                             </section>
 
+                            {!event.cancelledAt &&
+                                new Date(event.endsAt) > new Date() && (
+                                    <a
+                                        className="social-focus flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-secondary px-3 text-sm font-bold"
+                                        href={
+                                            '/events/' + event.id + '/calendar'
+                                        }
+                                        download
+                                    >
+                                        <CalendarDays
+                                            className="size-4"
+                                            aria-hidden="true"
+                                        />
+                                        Add to calendar · 15 min reminder
+                                    </a>
+                                )}
                             {event.canCancel && (
                                 <Button
                                     type="button"

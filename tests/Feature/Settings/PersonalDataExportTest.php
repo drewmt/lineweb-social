@@ -34,6 +34,8 @@ class PersonalDataExportTest extends TestCase
             'name' => 'Andrew Matia',
             'handle' => 'andrew-matia',
             'email' => 'andrew@example.com',
+            'cover_theme' => 'forest',
+            'feed_seen_at' => now()->subHour(),
             'onboarding_dismissed_at' => now()->subDay(),
             'two_factor_secret' => 'private-two-factor-secret',
             'two_factor_recovery_codes' => 'private-recovery-codes',
@@ -41,6 +43,7 @@ class PersonalDataExportTest extends TestCase
         $other = User::factory()->create(['handle' => 'community-member']);
         $space = Space::factory()->for($other, 'owner')->create(['slug' => 'makers-circle']);
         $space->addMember($user);
+        Space::factory()->for($user, 'owner')->create(['theme' => 'sunset', 'questions_enabled' => true]);
         $spaceEvent = SpaceEvent::factory()->for($space)->create([
             'created_by' => $user->getKey(),
             'title' => 'My community event',
@@ -55,6 +58,7 @@ class PersonalDataExportTest extends TestCase
             'space_id' => $space->getKey(),
             'user_id' => $user->getKey(),
             'body' => 'My exported post',
+            'kind' => 'question',
         ]);
         ProfilePostHighlight::query()->create([
             'user_id' => $user->getKey(),
@@ -172,6 +176,12 @@ class PersonalDataExportTest extends TestCase
 
         $this->assertSame(1, $export['export_version']);
         $this->assertSame('andrew@example.com', $export['account']['email']);
+        $this->assertSame('forest', $export['account']['cover_theme']);
+        $this->assertSame($user->feed_seen_at?->toIso8601String(), $export['account']['feed_seen_at']);
+        $this->assertSame('sunset', $export['owned_spaces'][0]['theme']);
+        $this->assertTrue((bool) $export['owned_spaces'][0]['questions_enabled']);
+        $this->assertFalse((bool) $export['owned_spaces'][0]['library_enabled']);
+        $this->assertSame('question', $export['posts'][0]['kind']);
         $this->assertNotNull($export['account']['onboarding_dismissed_at']);
         $this->assertSame('makers-circle', $export['space_memberships'][0]['space_slug']);
         $this->assertSame('My community event', $export['created_space_events'][0]['title']);

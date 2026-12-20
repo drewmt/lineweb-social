@@ -49,8 +49,11 @@ history was deleted.
   10 submissions per member per hour.
 - Empty conversations are not persisted; the first row is created only when a
   valid first message is sent.
-- This release has no attachments, groups, editing, deletion, typing presence,
-  realtime transport, delivery receipts, email/push delivery, or public API.
+- An open, visible thread polls for replies. Sharing presence and typing
+  indicators is optional, off by default and limited to that conversation.
+  Draft text is not part of the signal.
+- This release has no attachments, groups, editing, deletion, WebSocket
+  transport, delivery receipts, email/push delivery, or public API.
 - Messages are access-controlled at the application layer but are not
   end-to-end encrypted. Server operators retain normal database access and the
   interface says so explicitly.

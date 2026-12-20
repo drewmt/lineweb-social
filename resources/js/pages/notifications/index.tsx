@@ -8,6 +8,7 @@ import {
     ChevronRight,
     Flag,
     MessageCircle,
+    Radar,
     Settings2,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -33,6 +34,7 @@ type NotificationKind =
 type NotificationKindFilter = 'all' | NotificationKind;
 
 type NotificationsProps = {
+    watchCount: number;
     items: NotificationItem[];
     meta: {
         currentPage: number;
@@ -94,6 +96,7 @@ function buildReadAllUrl(kind: NotificationKindFilter): string {
 }
 
 export default function Notifications({
+    watchCount,
     items,
     meta,
     links,
@@ -148,6 +151,27 @@ export default function Notifications({
                         </Button>
                     </div>
                 </header>
+
+                <Link
+                    href="/watching"
+                    className="social-focus social-card mt-5 flex items-center gap-3 rounded-2xl p-4 hover:border-primary/40"
+                >
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                        <Radar className="size-6" aria-hidden />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <strong className="block text-sm">My radar</strong>
+                        <span className="text-xs text-muted-foreground">
+                            Topics and threads you watch
+                        </span>
+                    </span>
+                    {watchCount > 0 && (
+                        <span className="rounded-full bg-primary px-2.5 py-1 text-xs font-bold text-primary-foreground">
+                            {watchCount} new
+                        </span>
+                    )}
+                    <ChevronRight className="size-4" aria-hidden />
+                </Link>
 
                 {status && (
                     <div
