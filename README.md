@@ -1,4 +1,4 @@
-![Lineweb Social development preview: Community Home on a laptop and My radar on a phone](docs/mockups/lineweb-social-community.webp)
+![Lineweb Social: Community Home on a laptop and My radar on a phone](docs/mockups/lineweb-social-community.webp)
 
 <div align="center">
   <h1>Lineweb Social</h1>
@@ -12,14 +12,14 @@
 
   <p>
     <a href="https://github.com/drewmt/lineweb-social/actions/workflows/tests.yml"><img src="https://github.com/drewmt/lineweb-social/actions/workflows/tests.yml/badge.svg" alt="Tests" /></a>
-    <a href="https://github.com/drewmt/lineweb-social/releases"><img src="https://img.shields.io/badge/release-0.2.0--beta.1-2563eb.svg" alt="Release 0.2.0 beta 1" /></a>
+    <a href="https://github.com/drewmt/lineweb-social/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/release-0.2.0-2563eb.svg" alt="Release 0.2.0" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-254ada.svg" alt="GPL 3.0 or later" /></a>
     <img src="https://img.shields.io/badge/Laravel-13-FF2D20.svg?logo=laravel&logoColor=white" alt="Laravel 13" />
     <img src="https://img.shields.io/badge/React-19-087EA4.svg?logo=react&logoColor=white" alt="React 19" />
   </p>
 
   <p>
-    <a href="https://social.lineweb.gr/">Live beta</a> ·
+    <a href="https://social.lineweb.gr/">Live site</a> ·
     <a href="#product-tour">Product tour</a> ·
     <a href="#feature-map">Features</a> ·
     <a href="#roadmap">Roadmap</a> ·
@@ -40,18 +40,16 @@ Run it on your own infrastructure. Members choose who to follow and which
 posts to save. Organizers can invite new members, pin useful discussions
 and plan events without making attendance lists public.
 
-> **Development preview.** The cover and the five walkthroughs below show a
-> development build with demo data. These updates are not yet in `main` or
-> [0.2.0-beta.1](https://github.com/drewmt/lineweb-social/releases).
-> See the [feature map](#feature-map) for what's available on `main`.
-> Use demo data for evaluation. [Read the beta limits](#beta-status) or
+> **[Lineweb Social 0.2.0](https://github.com/drewmt/lineweb-social/releases/tag/v0.2.0)** is the first stable release.
+> This tour uses sample data. The live site may run a different revision.
+> See the [upgrade notes](#upgrading-to-020) or
 > [propose a controlled pilot](https://github.com/drewmt/lineweb-social/issues/new?template=pilot.yml).
 
 ## Product tour
 
 [Home](#catch-up-on-your-community) · [Spaces](#turn-a-question-into-a-reference) · [Scheduling](#plan-a-post-in-local-time) · [My radar](#follow-a-topic-or-a-single-conversation) · [Milestones](#recognize-helpful-contributions)
 
-**In development** · Select any desktop or mobile screenshot to open it at full size.
+Select any desktop or mobile screenshot to open it at full size.
 
 ### Catch up on your community
 
@@ -60,9 +58,13 @@ days of new posts from Spaces you belong to. **Mark all seen** sets your
 next starting point. Switch between the community timeline, **Following**,
 **Favorites** and **My feeds** without losing the chronological order.
 
+On a phone, expand **Upcoming events** when you need your agenda. You can
+close and reopen a discussion without losing the comment you’re writing.
+Unsent comments stay on the current page only.
+
 <p align="center">
-  <a href="docs/screenshots/community-today-desktop.png"><img src="docs/screenshots/community-today-desktop.png" alt="Home with the seven-day catch-up count, timeline and Space navigation" width="73%" /></a>
-  <a href="docs/screenshots/community-today-mobile.png"><img src="docs/screenshots/community-today-mobile.png" alt="Mobile Home with Catch up, Mark all seen and the compact composer" width="23%" /></a>
+  <a href="docs/screenshots/interface-feed-desktop.png"><img src="docs/screenshots/interface-feed-desktop.png" alt="Home with the seven-day catch-up count, timeline and Space navigation" width="73%" /></a>
+  <a href="docs/screenshots/interface-feed-mobile.png"><img src="docs/screenshots/interface-feed-mobile.png" alt="Mobile Home with Catch up, Mark all seen and the compact composer" width="23%" /></a>
 </p>
 
 ### Turn a question into a reference
@@ -85,6 +87,10 @@ Monday morning. **Drafts & schedule** keeps up to 50 drafts and scheduled
 posts together. Search by text or Space, schedule up to 90 days ahead, or
 choose **Reschedule** on your phone. Use **Back to drafts** to edit the post.
 
+When the clocks go back, choose the first or second occurrence of a repeated
+time. The planner shows both UTC offsets. When the clocks go forward, it
+rejects missing times instead of silently shifting your post.
+
 <p align="center">
   <a href="docs/screenshots/publishing-planner-desktop.png"><img src="docs/screenshots/publishing-planner-desktop.png" alt="Two scheduled posts and a private draft, with filters and local publication times" width="73%" /></a>
   <a href="docs/screenshots/reschedule-mobile.png"><img src="docs/screenshots/reschedule-mobile.png" alt="Reschedule dialog confirming the Space, local date, time and time zone" width="23%" /></a>
@@ -94,7 +100,7 @@ The scheduler checks the account, membership, Space visibility and video
 readiness again before publishing. If those checks fail, the post stays
 private under **Needs review**. A timed poll starts when the post goes live.
 
-In the development build, Laravel's scheduler runs `posts:publish-due`
+Laravel's scheduler runs `posts:publish-due`
 every minute. Each run considers up to 100 due posts and publishes at most
 10 per author. Posts stay private until a scheduler run publishes them.
 
@@ -128,7 +134,7 @@ posts that earned a reply from someone else, once per post.
 Visitors only see contributions they can access. The next goals at 1, 5, 10,
 25, 50 and 100 are visible only to the profile owner.
 
-### More in development
+### More ways to connect
 
 - **Spaces:** illustrated covers, weekly activity for moderators and a personal agenda with calendar export. The exported reminder runs in the calendar app.
 - **Direct chat:** an open conversation checks for replies about every three seconds. Sharing presence and typing is optional, off by default and specific to the conversation.
@@ -143,20 +149,22 @@ screens show previous versions of the navigation.
 
 #### Product identity from the first visit
 
-The public landing experience shows the product instead of hiding it behind a
-generic marketing page. Login and registration continue the same visual system
-with clear hierarchy, responsive forms, passkey support, and familiar community
-context.
+Choose **Try the demo** on the home page to save a sample post, reveal an
+accepted answer or RSVP to an open studio. You don't need an account. Nothing is
+sent to another person, and reloading the page clears your choices.
 
-![Lineweb Social product-led public landing page](docs/screenshots/home-desktop.jpg)
+<p align="center">
+  <a href="docs/screenshots/interactive-demo-desktop.png"><img src="docs/screenshots/interactive-demo-desktop.png" alt="Interactive demo of the community feed on desktop" width="73%" /></a>
+  <a href="docs/screenshots/interactive-demo-mobile.png"><img src="docs/screenshots/interactive-demo-mobile.png" alt="The sample question with its accepted answer on a phone" width="23%" /></a>
+</p>
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/screenshots/login-desktop.jpg" alt="Lineweb Social secure login experience" />
+      <img src="docs/screenshots/interface-login-desktop.png" alt="Lineweb Social secure login experience" />
     </td>
     <td width="50%">
-      <img src="docs/screenshots/register-desktop.jpg" alt="Lineweb Social community registration experience" />
+      <img src="docs/screenshots/interface-register-desktop.png" alt="Lineweb Social community registration experience" />
     </td>
   </tr>
   <tr>
@@ -708,8 +716,7 @@ makes the final decision.
 
 ## Feature map
 
-These features are available on `main`. The [development preview](#product-tour)
-and [roadmap](#roadmap) are separate from this list.
+The [roadmap](#roadmap) lists future work separately.
 
 ### For members
 
@@ -720,18 +727,18 @@ and [roadmap](#roadmap) are separate from this list.
 | Profiles | Edit your profile, write a headline, highlight up to three posts and review your activity. Set profile visibility and opt out of discovery. |
 | Timelines | Follow people, mark people and Spaces as Favorites, or combine people, Spaces and topics in [private feeds](docs/personal-feeds.md). Matching posts appear once, newest first. |
 | Search & bookmarks | Search posts, people, Spaces and Unicode hashtags. Organize bookmarks into [private collections](docs/saved-collections.md). Deleting a collection keeps the bookmarks. |
-| Publishing | Write posts, keep private drafts and publish when ready. Share up to four images with alt text, run polls with aggregate results or post [24-hour Stories](docs/stories.md) without a viewer list. |
+| Publishing | Write posts, keep private drafts, schedule in local time or publish immediately. Share up to four images with alt text, run polls with aggregate results or post [24-hour Stories](docs/stories.md) without a viewer list. |
 | Video | Upload one short clip, wait for processing and watch chronological Reels with access checks on playback. Video is off by default and requires a [dedicated media worker](docs/media.md#video-operator-readiness). |
 | Conversation | Mention someone, comment, reply directly, react with Like, Celebrate or Insightful, copy a link, or [quote and repost](docs/post-sharing.md) within the same Space. |
-| Updates | Filter reply, mention and moderation notifications, set category preferences and opt into a daily email summary. |
-| Messages | Start a one-to-one thread, track unread messages and return to participant-only history on desktop or mobile. |
+| Updates | Watch topics or threads in My radar. Filter reply, mention and moderation notifications, set category preferences and opt into a daily email summary. |
+| Messages | Follow one-to-one conversations, track unread messages and optionally share typing and presence in the open thread. |
 | Personal controls | Mute, block, report content or a specific incoming message, review safety settings, request an export or delete your account after resolving Space ownership. |
 
 ### For organizers and developers
 
 | Area | What you can do |
 | :--- | :--- |
-| Spaces | Set public, private or hidden access, pin highlights, manage roles, remove members and transfer ownership. Invite individuals or issue limited-use links. |
+| Spaces | Set public, private or hidden access, pin highlights, enable Q&A and a resource library, manage roles, remove members and transfer ownership. Invite individuals or issue limited-use links. |
 | Events | Host in-person, online or hybrid gatherings, manage capacity and see aggregate attendance. Members can RSVP privately and see aggregate attendance. |
 | Moderation | Handle post and comment reports, and record decisions. Platform administrators have separate queues for members, private reports and appeals. |
 | Platform operations | Grant administrator access from the console, suspend or reinstate accounts, revoke sessions and API tokens, review one appeal per restriction and search the append-only audit log. |
@@ -775,22 +782,23 @@ unavailable.
 
 </details>
 
-## Beta status
+## Release status
 
-Use **0.2.0-beta.1** for evaluation and controlled pilots, not sensitive or
-business-critical data. The project has not yet defined a stable 1.0 support,
-upgrade or compatibility policy.
+The core version used for extension compatibility is **0.2.0**. For a
+specific deployment, check the installed revision and the output of
+`php artisan platform:extensions`. A 1.0 long-term compatibility policy has
+not been defined.
 
 - **Messaging:** messages are access-controlled, not end-to-end encrypted.
-  Attachments, delivery receipts and live presence are not part of the beta.
+  Group chat, attachments and delivery receipts are not included.
 - **Media and events:** short videos need separate processing. Long-form video,
   livestreaming, direct object-storage uploads, recurring events, ticketing
   and public attendee lists are outside the current scope.
-- **Notifications:** the beta does not include calendar sync, reminders,
-  instant email or custom digest schedules.
+- **Notifications:** calendar export is one-way. Reminders run in your calendar
+  app. My radar does not send push notifications or email.
 - **Operations:** advanced indexed search, a stable JavaScript extension SDK,
   destructive extension removal and full audit archival and retention tooling
-  are not part of this preview.
+  remain outside the core.
 
 ## Roadmap
 
@@ -817,7 +825,7 @@ These are proposed directions, **not shipped features or release commitments**.
 
 ## Quick start
 
-The commands below install the default branch, not the development preview.
+The commands below install the default branch. For a repeatable installation, check out a specific release before setup.
 
 ### Docker evaluation (recommended)
 
@@ -841,7 +849,7 @@ Requirements:
 
 - PHP 8.3+ with GD/WebP, EXIF, Fileinfo, and SQLite support.
 - Composer 2.
-- Node.js 22 and npm.
+- Node.js 22.13+ and npm.
 
 ```bash
 git clone https://github.com/drewmt/lineweb-social.git
@@ -858,6 +866,23 @@ delivery is off by default; enabling it also requires Laravel's scheduler and a
 worker that processes the `notifications` queue (for example,
 `php artisan queue:work --queue=notifications,default`). Read the
 [`notification delivery contract`](docs/notifications.md) before turning it on.
+
+### Upgrading to 0.2.0
+
+1. Back up your database, private media and configuration. Rehearse the
+   upgrade on a copy before switching traffic. The Docker setup above is
+   for a new installation.
+2. Install from both lockfiles and rebuild the assets. If an earlier
+   installation pins `LINEWEB_SOCIAL_CORE_VERSION`, remove the old pin or set
+   it to `0.2.0`. Rebuild cached configuration and review
+   `php artisan platform:extensions` before enabling providers.
+3. Review and apply the pending migrations. For MariaDB, use the CI baseline
+   (10.11) or newer. On older servers, check that
+   `explicit_defaults_for_timestamp` is enabled before creating event tables.
+4. Restart the application workers and verify `php artisan schedule:list`.
+   Run Laravel's scheduler every minute for scheduled posts. Verify with a
+   test post in a private Space before relying on automatic publication.
+   Video remains opt-in and needs its own [worker checks](docs/media.md#video-operator-readiness).
 
 ### Bootstrap the first community
 
@@ -880,7 +905,7 @@ composer run ci:check
 npm run build
 composer validate --strict
 composer audit
-npm audit --omit=dev
+npm audit
 ```
 
 ## Architecture and contracts

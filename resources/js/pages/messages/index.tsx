@@ -1,6 +1,7 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
 import {
     ArrowLeft,
+    ArrowDown,
     Flag,
     FlagOff,
     LockKeyhole,
@@ -9,7 +10,7 @@ import {
     ShieldCheck,
     UsersRound,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import InputError from '@/components/input-error';
 import { MessageReportDialog } from '@/components/messages/message-report-dialog';
@@ -20,6 +21,7 @@ import type {
 import { AvatarMark } from '@/components/social/avatar-mark';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useConversationActivity } from './use-conversation-activity';
 
 type Person = {
     name: string;
@@ -80,29 +82,18 @@ export default function Messages({
     reportReasons,
     status,
 }: MessagesProps) {
-    useEffect(() => {
-        if (!active?.hasUnread) {
-            return;
-        }
-
-        router.post(
-            `/messages/${active.id}/read`,
-            {},
-            {
-                preserveScroll: true,
-                preserveState: true,
-                only: ['active', 'conversations', 'messageSummary'],
-            },
-        );
-    }, [active?.hasUnread, active?.id]);
-
     const showingThread = active !== null || composeTarget !== null;
 
     return (
         <>
             <Head title="Messages" />
             <main className="social-page max-w-[82rem]">
-                <header className="social-page-heading">
+                <header
+                    className={cn(
+                        'social-page-heading',
+                        showingThread && 'hidden lg:block',
+                    )}
+                >
                     <p className="social-eyebrow">
                         <MessageCircle className="size-3.5" />
                         Private conversations
@@ -110,22 +101,22 @@ export default function Messages({
                     <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] sm:text-4xl">
                         Messages
                     </h1>
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
-                        Direct, chronological conversations between two members.
-                        No ranking, public counts, or hidden recipients.
-                    </p>
                 </header>
 
                 {status && (
                     <div
                         role="status"
-                        className="mt-5 rounded-2xl border border-primary/20 bg-primary/8 px-4 py-3 text-sm font-bold"
+                        className={
+                            status === 'Message sent.'
+                                ? 'sr-only'
+                                : 'mt-5 rounded-2xl border border-primary/20 bg-primary/8 px-4 py-3 text-sm font-bold'
+                        }
                     >
                         {status}
                     </div>
                 )}
 
-                <div className="mt-5 grid min-h-[36rem] overflow-hidden rounded-[1.6rem] border border-border/80 bg-card shadow-[0_24px_70px_-48px_rgba(15,23,42,.48)] lg:grid-cols-[22rem_minmax(0,1fr)]">
+                <div className="grid min-h-96 overflow-hidden rounded-[1.6rem] border border-border/80 bg-card shadow-[0_24px_70px_-48px_rgba(15,23,42,.48)] lg:mt-5 lg:grid-cols-[22rem_minmax(0,1fr)]">
                     <section
                         className={cn(
                             'min-w-0 border-border/75 lg:border-r',
@@ -175,7 +166,7 @@ export default function Messages({
                                 </Button>
                             </div>
                         ) : (
-                            <ul className="divide-y divide-border/70">
+                            <ul className="divide-y divide-border/70 lg:max-h-[calc(100dvh-20rem)] lg:overflow-y-auto">
                                 {conversations.map((conversation) => (
                                     <ConversationRow
                                         key={conversation.id}
@@ -189,11 +180,15 @@ export default function Messages({
 
                     {active ? (
                         <ConversationThread
+                            key={active.id}
                             thread={active}
                             reportReasons={reportReasons}
                         />
                     ) : composeTarget ? (
-                        <NewConversation target={composeTarget} />
+                        <NewConversation
+                            key={composeTarget.handle}
+                            target={composeTarget}
+                        />
                     ) : (
                         <section className="hidden min-w-0 items-center justify-center p-8 text-center lg:flex">
                             <div className="max-w-sm">
@@ -295,11 +290,62 @@ function ConversationThread({
 }) {
     const [selectedMessage, setSelectedMessage] =
         useState<ReportableMessage | null>(null);
+    const last = thread.messages.at(-1);
+    const live = useConversationActivity(
+        thread.id,
+        last?.id ?? null,
+        thread.canSend,
+    );
+    const log = useRef<HTMLDivElement>(null);
+    const [atEnd, setAtEnd] = useState(true);
+    const lastId = last?.id;
+    useEffect(() => {
+        if (!thread.hasUnread || !lastId || !atEnd) {
+            return;
+        }
+
+        const read = () => {
+            if (document.hidden) {
+                return;
+            }
+
+            document.removeEventListener('visibilitychange', read);
+            router.post(
+                `/messages/${thread.id}/read`,
+                { through: lastId },
+                {
+                    preserveScroll: true,
+                    preserveState: true,
+                    showProgress: false,
+                    only: ['active', 'conversations', 'messageSummary'],
+                },
+            );
+        };
+        document.addEventListener('visibilitychange', read);
+        read();
+
+        return () => document.removeEventListener('visibilitychange', read);
+    }, [thread.hasUnread, thread.id, lastId, atEnd]);
+
+    const previous = useRef<number | undefined>(undefined);
+    const jump = () => {
+        if (log.current) {
+            log.current.scrollTop = log.current.scrollHeight;
+        }
+    };
+
+    useEffect(() => {
+        if (previous.current !== last?.id && (atEnd || last?.isOwn)) {
+            jump();
+        }
+
+        previous.current = last?.id;
+    }, [last?.id, last?.isOwn, atEnd]);
 
     return (
         <>
             <section
-                className="flex min-w-0 flex-col"
+                className="flex h-[calc(100dvh-12rem)] min-h-96 min-w-0 flex-col lg:h-[calc(100dvh-14rem)]"
                 aria-label="Conversation"
             >
                 <div className="flex min-h-[4.75rem] items-center gap-3 border-b border-border/75 px-4 py-3 sm:px-5">
@@ -318,8 +364,20 @@ function ConversationThread({
                         >
                             {thread.other.name}
                         </Link>
-                        <p className="truncate text-xs font-semibold text-muted-foreground">
-                            @{thread.other.handle}
+                        <p
+                            role="status"
+                            className={cn(
+                                'truncate text-xs font-semibold text-muted-foreground',
+                                live.activity && 'text-primary',
+                            )}
+                        >
+                            {live.offline
+                                ? 'Reconnecting…'
+                                : live.activity === 'typing'
+                                  ? 'Typing…'
+                                  : live.activity === 'here'
+                                    ? 'In this chat'
+                                    : '@' + thread.other.handle}
                         </p>
                     </div>
                     <LockKeyhole
@@ -328,7 +386,21 @@ function ConversationThread({
                     />
                 </div>
 
-                <div className="flex min-h-[25rem] flex-1 flex-col justify-end gap-3 overflow-y-auto bg-background/45 px-4 py-5 sm:px-6">
+                <div
+                    ref={log}
+                    role="log"
+                    aria-label="Messages"
+                    tabIndex={0}
+                    onScroll={({ currentTarget: node }) =>
+                        setAtEnd(
+                            node.scrollHeight -
+                                node.clientHeight -
+                                node.scrollTop <
+                                36,
+                        )
+                    }
+                    className="social-focus flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain bg-secondary/35 px-3 py-5 sm:px-6"
+                >
                     {thread.historyLimited && (
                         <p className="text-center text-xs font-semibold text-muted-foreground">
                             Showing the 50 most recent messages.
@@ -350,7 +422,7 @@ function ConversationThread({
                                         : 'rounded-bl-md border border-border/75 bg-card',
                                 )}
                             >
-                                <p className="text-sm leading-6 whitespace-pre-wrap">
+                                <p className="text-sm leading-6 wrap-anywhere whitespace-pre-wrap">
                                     {message.body}
                                 </p>
                                 <div
@@ -410,8 +482,19 @@ function ConversationThread({
                     ))}
                 </div>
 
+                {!atEnd && (
+                    <button
+                        className="social-focus flex min-h-10 items-center justify-center gap-1 bg-primary/10 text-xs font-bold text-primary"
+                        onClick={jump}
+                    >
+                        <ArrowDown className="size-4" /> Jump to latest
+                    </button>
+                )}
                 {thread.canSend ? (
-                    <MessageComposer action={`/messages/${thread.id}`} />
+                    <MessageComposer
+                        action={`/messages/${thread.id}`}
+                        live={live}
+                    />
                 ) : (
                     <div className="border-t border-border/75 px-5 py-4">
                         <p className="rounded-xl bg-secondary px-4 py-3 text-center text-sm font-bold text-muted-foreground">
@@ -475,7 +558,13 @@ function NewConversation({ target }: { target: Person }) {
     );
 }
 
-function MessageComposer({ action }: { action: string }) {
+function MessageComposer({
+    action,
+    live,
+}: {
+    action: string;
+    live?: ReturnType<typeof useConversationActivity>;
+}) {
     const { data, setData, post, processing, errors, reset } = useForm({
         body: '',
     });
@@ -484,23 +573,31 @@ function MessageComposer({ action }: { action: string }) {
         event.preventDefault();
         post(action, {
             preserveScroll: true,
-            onSuccess: () => reset('body'),
+            onSuccess: () => {
+                live?.typing(false);
+                reset('body');
+            },
         });
     };
 
     return (
         <form
             onSubmit={submit}
-            className="border-t border-border/75 bg-card px-4 py-4 sm:px-5"
+            className="border-t border-border/75 bg-card px-3 pt-3 pb-1 sm:px-5"
         >
             <div className="flex items-end gap-2">
                 <label className="min-w-0 flex-1">
                     <span className="sr-only">Message</span>
                     <textarea
                         value={data.body}
-                        onChange={(event) =>
-                            setData('body', event.target.value)
-                        }
+                        onChange={(event) => {
+                            setData('body', event.target.value);
+
+                            if (live?.share) {
+                                live.typing(!!event.target.value.trim());
+                            }
+                        }}
+                        onBlur={() => live?.typing(false)}
                         placeholder="Write a message…"
                         maxLength={2000}
                         rows={2}
@@ -518,8 +615,21 @@ function MessageComposer({ action }: { action: string }) {
                     <Send className="size-4.5" aria-hidden="true" />
                 </Button>
             </div>
-            <div className="mt-1.5 flex items-center justify-between gap-3 px-1">
-                <InputError message={errors.body} />
+            <InputError message={errors.body} />
+            <div className="flex items-center justify-between gap-2 px-1">
+                {live && (
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-xs font-semibold text-muted-foreground">
+                        <input
+                            type="checkbox"
+                            className="size-4 shrink-0 accent-primary"
+                            checked={live.share}
+                            onChange={(event) =>
+                                live.setShare(event.target.checked)
+                            }
+                        />
+                        Share presence and typing in this chat
+                    </label>
+                )}
                 <span className="ml-auto text-[0.65rem] font-semibold text-muted-foreground">
                     {data.body.length.toLocaleString()} / 2,000
                 </span>

@@ -30,6 +30,13 @@ class PostPolicy
             && ! $user->isBlockedWith($post->author);
     }
 
+    public function resolveQuestion(User $user, Post $post): bool
+    {
+        return $post->displayKind() === 'question'
+            && $this->comment($user, $post)
+            && ($post->user_id === $user->getKey() || $user->can('moderate', $post->space));
+    }
+
     public function report(User $user, Post $post): bool
     {
         return $post->hidden_at === null
@@ -95,6 +102,7 @@ class PostPolicy
     public function manageDraft(User $user, Post $post): bool
     {
         return $post->user_id === $user->getKey()
+            && $post->scheduled_for === null
             && $post->published_at === null
             && $post->hidden_at === null;
     }

@@ -2,10 +2,25 @@
 
 All notable project changes will be documented here.
 
-## Unreleased
+## [Unreleased]
+
+## [0.2.0] - 2026-12-20
+
+See the [upgrade notes](README.md#upgrading-to-020) for migrations,
+extension compatibility and scheduled publishing.
 
 ### Added
 
+- An interactive home page demo with sample bookmarks, accepted answers and
+  event RSVPs. No account is needed and the examples reset on reload.
+- Space Q&A and resource libraries, community catch-up, a personal event
+  agenda, profile milestones, and opt-in per-conversation typing and presence.
+- Local-time post scheduling and My radar for watching topics and threads.
+  Scheduled posts require Laravel's scheduler to run every minute.
+- Private collections for saved posts. A bookmark can belong to several
+  collections and stays saved when a collection is deleted.
+- Private, named feeds that combine people, Spaces and topics in chronological
+  order without changing follows or Space membership.
 - A first-visit welcome after joining a Space by invitation, with a shortcut to
   a visible highlighted post or the composer for that Space.
 - An opt-in short-video draft and chronological Reels foundation, with private
@@ -18,10 +33,6 @@ All notable project changes will be documented here.
   filters, bounded previous/next pagination, deterministic ordering, per-page
   visibility enforcement, responsive category navigation and recoverable empty
   states without a new search service or database migration.
-- Private collections for saved posts. A bookmark can belong to several
-  collections and stays saved when a collection is deleted.
-- Private, named feeds that combine people, Spaces and topics in chronological
-  order without changing follows or Space membership.
 - A privacy-safe Community Onboarding journey for newly verified members, with
   four outcome-based steps, existing-policy Space and People suggestions,
   invitation-aware entry, an optional dismissal preference, personal-export
@@ -53,6 +64,15 @@ All notable project changes will be documented here.
 
 ### Changed
 
+- Refreshed the welcome page, sign-in and registration. Home now groups
+  navigation by purpose, keeps upcoming events within reach on mobile and
+  gives posts more room in both light and dark mode.
+- Post actions share one toolbar. Each discussion shows a single comment
+  count, with a direct link to open the full thread.
+
+- Core compatibility now defaults to 0.2.0. Review existing version overrides
+  and the [upgrade notes](README.md#upgrading-to-020) before switching versions.
+- The frontend regression tests now run as part of the standard CI checks.
 - Reels now supports in-place reactions and post-link sharing, with clear
   mobile action controls, accessible touch targets and a clipboard fallback.
   Reaction and save actions retain loaded pages and scroll position; sharing
@@ -62,9 +82,8 @@ All notable project changes will be documented here.
 - Reels now loads the next chronological video page in place on request,
   preserving the current viewing position instead of replacing the screen.
 - Refocused the public onboarding around Lineweb Social as the open-source
-  Laravel community foundation, with a live-beta path, clearer pilot boundary,
-  structured community-pilot intake, Docker-first quick start, and current
-  beta issue-reporting language.
+  Laravel community foundation, with a live site link, structured pilot
+  intake, Docker-first quick start and version-specific issue reports.
 - Reworked the public landing, login, and registration experiences around one
   responsive product identity, with a product-led social preview, clearer
   onboarding hierarchy, passkey-aware sign-in, and explicit email-verification
@@ -78,6 +97,11 @@ All notable project changes will be documented here.
 
 ### Fixed
 
+- Closing and reopening a discussion no longer discards an unsent comment
+  or reply while the feed stays open.
+- The planner preserves the correct UTC offset when a local time occurs
+  twice, and rejects times skipped by a clock change.
+- The login link remains accessible on small screens.
 - Fixed the email verification button on Space invite links so unverified
   members can reach the verification screen and return to their invitation.
 - Stopped expired, revoked, and fully used Space invite links from promising a
@@ -88,6 +112,8 @@ All notable project changes will be documented here.
 
 ### Security
 
+- Updated Composer and npm lockfiles within the existing dependency ranges,
+  including Laravel, Symfony components, Vite and development tools.
 - Updated the locked transitive `js-yaml` and `nanoid` packages to patched
   releases after dependency auditing.
 
@@ -330,6 +356,7 @@ All notable project changes will be documented here.
   product-specific presentation and extension-owned capabilities.
 - Feature, authorization, manifest, lint, type, and build checks.
 
-[Unreleased]: https://github.com/drewmt/lineweb-social/compare/v0.2.0-beta.1...HEAD
+[Unreleased]: https://github.com/drewmt/lineweb-social/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/drewmt/lineweb-social/compare/v0.2.0-beta.1...v0.2.0
 [0.2.0-beta.1]: https://github.com/drewmt/lineweb-social/compare/v0.1.0-alpha.1...v0.2.0-beta.1
 [0.1.0-alpha.1]: https://github.com/drewmt/lineweb-social/releases/tag/v0.1.0-alpha.1

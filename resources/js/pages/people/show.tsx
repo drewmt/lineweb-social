@@ -15,6 +15,9 @@ import { useState } from 'react';
 import { AuthoredContentMenu } from '@/components/social/authored-content-menu';
 import { AvatarMark } from '@/components/social/avatar-mark';
 import { FavoriteButton } from '@/components/social/favorite-button';
+import { Horizon } from '@/components/social/horizon';
+import type { HorizonTheme } from '@/components/social/horizon';
+import { MemberMilestones } from '@/components/social/member-milestones';
 import { MentionText } from '@/components/social/mention-text';
 import type {
     ContentMention,
@@ -37,6 +40,7 @@ import { ProfileFollowButton } from './profile-follow-button';
 import { ProfileSafetyActions } from './profile-safety-actions';
 
 type Profile = {
+    coverTheme: HorizonTheme;
     name: string;
     handle: string;
     headline: string | null;
@@ -53,6 +57,9 @@ type Profile = {
 };
 
 type ProfileStats = {
+    resources: number;
+    conversations: number;
+    solutions: number;
     visibleSpaces: number;
     visiblePosts: number;
     followers: number;
@@ -282,9 +289,8 @@ export default function ShowProfile({
                     aria-labelledby="profile-name"
                 >
                     <div className="relative h-36 overflow-hidden bg-[linear-gradient(115deg,oklch(0.23_0.08_260),oklch(0.46_0.22_265)_58%,oklch(0.74_0.12_190))] sm:h-52">
-                        <div className="absolute -top-24 right-[8%] size-64 rounded-full border-[3rem] border-white/8" />
-                        <div className="absolute -bottom-28 left-[34%] size-56 rounded-full border-[2.5rem] border-mint/14" />
-                        <p className="absolute right-5 bottom-4 max-w-[70%] truncate text-right text-[clamp(2.4rem,7vw,6rem)] leading-none font-black tracking-[-0.075em] text-white/10 sm:right-8">
+                        <Horizon theme={profile.coverTheme} />
+                        <p className="absolute top-5 left-5 max-w-[60%] truncate text-[clamp(1.3rem,4vw,3rem)] leading-none font-black tracking-[-0.04em] text-white/80 sm:left-8">
                             @{profile.handle}
                         </p>
                     </div>
@@ -365,6 +371,15 @@ export default function ShowProfile({
                                     @{profile.handle}
                                 </span>
                             </div>
+                            {stats.solutions > 0 && (
+                                <span className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-extrabold text-emerald-800 dark:text-emerald-200">
+                                    Community helper · {stats.solutions}{' '}
+                                    accepted{' '}
+                                    {stats.solutions === 1
+                                        ? 'solution'
+                                        : 'solutions'}
+                                </span>
+                            )}
                             {profile.headline && (
                                 <p className="mt-2 text-lg font-bold tracking-[-0.015em] text-foreground/82 sm:text-xl">
                                     {profile.headline}
@@ -591,6 +606,7 @@ export default function ShowProfile({
                     </aside>
 
                     <div className="min-w-0 space-y-8">
+                        <MemberMilestones stats={stats} self={profile.isSelf} />
                         {(highlights.length > 0 || profile.isSelf) && (
                             <section
                                 id="highlights"

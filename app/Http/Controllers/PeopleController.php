@@ -8,8 +8,10 @@ use App\Community\Polls\PostPollProjection;
 use App\Community\PostMediaView;
 use App\Community\PostShareProjection;
 use App\Community\PostVideoView;
+use App\Community\VisibleCommentQuery;
 use App\Community\VisiblePostQuery;
 use App\Enums\ReportStatus;
+use App\Models\Comment;
 use App\Models\Post;
 use App\Models\PostReport;
 use App\Models\ProfilePostHighlight;
@@ -67,6 +69,7 @@ class PeopleController extends Controller
         MentionProjection $mentions,
         PostShareProjection $shares,
         VisiblePostQuery $visiblePostQuery,
+        VisibleCommentQuery $visibleComments,
         PostPollProjection $polls,
         FavoriteSources $favorites,
     ): Response {
@@ -106,6 +109,15 @@ class PeopleController extends Controller
             ->whereIn('space_id', clone $visibleSpaceIds);
 
         $postCount = (clone $visiblePosts)->count();
+        $contributions = $visiblePostQuery->forSearch($viewer)
+            ->where('posts.user_id', $profile->id)
+            ->whereNull('posts.shared_post_id');
+        $resources = (clone $contributions)->where('posts.kind', 'resource')
+            ->whereHas('space', fn (Builder $spaces) => $spaces->where('library_enabled', true))
+            ->count();
+        $conversations = $contributions->whereIn('posts.id', $visibleComments->apply($viewer, Comment::query())
+            ->where('comments.user_id', '!=', $profile->id)
+            ->select('comments.post_id'))->count();
 
         $postModels = $visiblePosts
             ->with(['space:id,name,slug', 'media', 'mediaItems', 'topics:id,name'])
@@ -157,6 +169,7 @@ class PeopleController extends Controller
                 'name' => $profile->name,
                 'handle' => $profile->handle,
                 'headline' => $profile->headline,
+                'coverTheme' => $profile->cover_theme,
                 'bio' => $profile->bio,
                 'location' => $profile->location,
                 'websiteUrl' => $profile->website_url,
@@ -169,6 +182,16 @@ class PeopleController extends Controller
                 'canMessage' => Gate::forUser($viewer)->allows('message', $profile),
             ],
             'stats' => [
+                'resources' => $resources,
+                'conversations' => $conversations,
+                'solutions' => $visibleComments->solutions($viewer)
+                    ->where('comments.user_id', $profile->id)
+                    ->whereIn('post_id', $visiblePostQuery->forSearch($viewer)
+                        ->where('posts.kind', 'question')
+                        ->where('posts.user_id', '!=', $profile->id)
+                        ->whereHas('space', fn (Builder $spaces) => $spaces->where('questions_enabled', true))
+                        ->select('posts.id'))
+                    ->count(),
                 'visibleSpaces' => $spaceCount,
                 'visiblePosts' => $postCount,
                 'followers' => (int) $profile->followers_count,

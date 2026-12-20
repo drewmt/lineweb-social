@@ -34,11 +34,10 @@ export default function Register({ passwordRules }: Props) {
                                     type="text"
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="name"
                                     name="name"
                                     placeholder="How people will know you"
-                                    className="h-12 rounded-2xl px-4"
+                                    className="h-12 rounded-xl bg-background/40 px-4 text-base sm:text-sm"
                                 />
                                 <InputError
                                     message={errors.name}
@@ -52,11 +51,10 @@ export default function Register({ passwordRules }: Props) {
                                     id="email"
                                     type="email"
                                     required
-                                    tabIndex={2}
                                     autoComplete="email"
                                     name="email"
                                     placeholder="you@example.com"
-                                    className="h-12 rounded-2xl px-4"
+                                    className="h-12 rounded-xl bg-background/40 px-4 text-base sm:text-sm"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -66,12 +64,11 @@ export default function Register({ passwordRules }: Props) {
                                 <PasswordInput
                                     id="password"
                                     required
-                                    tabIndex={3}
                                     autoComplete="new-password"
                                     name="password"
                                     placeholder="Password"
                                     passwordrules={passwordRules}
-                                    className="h-12 rounded-2xl px-4"
+                                    className="h-12 rounded-xl bg-background/40 px-4 text-base sm:text-sm"
                                 />
                                 <InputError message={errors.password} />
                             </div>
@@ -83,12 +80,11 @@ export default function Register({ passwordRules }: Props) {
                                 <PasswordInput
                                     id="password_confirmation"
                                     required
-                                    tabIndex={4}
                                     autoComplete="new-password"
                                     name="password_confirmation"
                                     placeholder="Confirm password"
                                     passwordrules={passwordRules}
-                                    className="h-12 rounded-2xl px-4"
+                                    className="h-12 rounded-xl bg-background/40 px-4 text-base sm:text-sm"
                                 />
                                 <InputError
                                     message={errors.password_confirmation}
@@ -104,8 +100,7 @@ export default function Register({ passwordRules }: Props) {
                             <Button
                                 type="submit"
                                 size="lg"
-                                className="mt-1 w-full sm:col-span-2"
-                                tabIndex={5}
+                                className="mt-1 w-full rounded-xl sm:col-span-2"
                                 data-test="register-user-button"
                             >
                                 {processing && <Spinner />}
@@ -117,7 +112,6 @@ export default function Register({ passwordRules }: Props) {
                             Already have an account?{' '}
                             <TextLink
                                 href={login()}
-                                tabIndex={6}
                                 className="font-extrabold text-primary no-underline hover:underline"
                             >
                                 Log in
@@ -147,7 +141,7 @@ export default function Register({ passwordRules }: Props) {
 
 Register.layout = {
     eyebrow: 'Join the community',
-    title: 'Your place in the network starts here.',
+    title: 'Create your account',
     description:
-        'Create an identity you control, discover purposeful spaces, and choose the conversations that reach you.',
+        'Choose how you appear to others. You can update your profile later.',
 };

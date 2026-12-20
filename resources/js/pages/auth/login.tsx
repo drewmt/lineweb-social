@@ -51,10 +51,9 @@ export default function Login({ status, canResetPassword }: Props) {
                                     name="email"
                                     required
                                     autoFocus
-                                    tabIndex={1}
                                     autoComplete="email"
                                     placeholder="you@example.com"
-                                    className="h-12 rounded-2xl px-4"
+                                    className="h-12 rounded-xl bg-background/40 px-4 text-base sm:text-sm"
                                 />
                                 <InputError message={errors.email} />
                             </div>
@@ -66,7 +65,6 @@ export default function Login({ status, canResetPassword }: Props) {
                                         <TextLink
                                             href={request()}
                                             className="ml-auto text-sm"
-                                            tabIndex={5}
                                         >
                                             Forgot your password?
                                         </TextLink>
@@ -76,28 +74,22 @@ export default function Login({ status, canResetPassword }: Props) {
                                     id="password"
                                     name="password"
                                     required
-                                    tabIndex={2}
                                     autoComplete="current-password"
                                     placeholder="Password"
-                                    className="h-12 rounded-2xl px-4"
+                                    className="h-12 rounded-xl bg-background/40 px-4 text-base sm:text-sm"
                                 />
                                 <InputError message={errors.password} />
                             </div>
 
                             <div className="flex items-center space-x-3 rounded-2xl bg-secondary/55 px-3.5 py-3">
-                                <Checkbox
-                                    id="remember"
-                                    name="remember"
-                                    tabIndex={3}
-                                />
+                                <Checkbox id="remember" name="remember" />
                                 <Label htmlFor="remember">Remember me</Label>
                             </div>
 
                             <Button
                                 type="submit"
                                 size="lg"
-                                className="mt-1 w-full"
-                                tabIndex={4}
+                                className="mt-1 w-full rounded-xl"
                                 disabled={processing}
                                 data-test="login-button"
                             >
@@ -110,7 +102,6 @@ export default function Login({ status, canResetPassword }: Props) {
                             Don't have an account?{' '}
                             <TextLink
                                 href={register()}
-                                tabIndex={5}
                                 className="font-extrabold text-primary no-underline hover:underline"
                             >
                                 Create one
@@ -130,7 +121,6 @@ export default function Login({ status, canResetPassword }: Props) {
 
 Login.layout = {
     eyebrow: 'Welcome back',
-    title: 'Pick up where the conversation left off.',
-    description:
-        'Sign in to your community, messages, saved posts, and the people you chose to follow.',
+    title: 'Log in to your account',
+    description: 'Pick up where you left off in your Spaces and conversations.',
 };

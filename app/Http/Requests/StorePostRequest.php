@@ -6,6 +6,7 @@ use App\Http\Requests\Concerns\HandlesPostGalleryUploads;
 use App\Http\Requests\Concerns\HandlesPostPoll;
 use App\Models\Space;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class StorePostRequest extends FormRequest
@@ -24,7 +25,11 @@ class StorePostRequest extends FormRequest
     /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
+        /** @var Space $space */
+        $space = $this->route('space');
+
         return [
+            'kind' => ['sometimes', 'string', Rule::in($space->postKinds())],
             'body' => ['nullable', 'string', 'max:2000'],
             ...$this->galleryUploadRules(),
             ...$this->postPollRules(),
@@ -45,6 +50,9 @@ class StorePostRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
+                if ($this->input('kind', 'post') !== 'post' && $this->filled('poll_question')) {
+                    $validator->errors()->add('kind', 'Polls are only available on regular posts.');
+                }
                 $this->validateGalleryUploads($validator);
                 $this->validatePostPoll(
                     $validator,

@@ -6,9 +6,7 @@ import {
     Flag,
     Globe2,
     Hash,
-    ImagePlus,
     LockKeyhole,
-    MessageCircle,
     Pin,
     Plus,
     Share2,
@@ -26,6 +24,9 @@ import { CommentThread } from '@/components/social/comment-thread';
 import type { SocialComment } from '@/components/social/comment-thread';
 import { CommunitySignal } from '@/components/social/community-signal';
 import { FavoriteButton } from '@/components/social/favorite-button';
+import { Horizon } from '@/components/social/horizon';
+import { Agenda, HomeCover } from '@/components/social/member-home';
+import type { Briefing } from '@/components/social/member-home';
 import { MentionText } from '@/components/social/mention-text';
 import type {
     ContentMention,
@@ -61,6 +62,9 @@ import type { SavedLibrary } from '@/components/social/saved-collections';
 import { SpaceCover } from '@/components/social/space-cover';
 import { SpaceEventsPreview } from '@/components/social/space-event-card';
 import type { SpaceEventSummary } from '@/components/social/space-event-card';
+import type { PostKind, SpaceTools } from '@/components/social/space-tools';
+import { KindLabel, SpaceChannels } from '@/components/social/space-tools';
+import { WatchButton } from '@/components/social/watch-button';
 import { Button } from '@/components/ui/button';
 import { useClipboard } from '@/hooks/use-clipboard';
 import type { Auth } from '@/types';
@@ -77,6 +81,8 @@ type Space = {
 };
 
 export type FeedPost = {
+    kind?: PostKind;
+    solved?: boolean;
     id: number;
     url: string;
     body: string;
@@ -112,12 +118,22 @@ export type ReportReason = {
 };
 
 type FeedTopic = {
+    id: number;
+    watching: boolean;
     name: string;
     url: string;
     visiblePostCount: number;
 };
 
 type FeedProps = {
+    briefing?: Briefing;
+    catchUp?: boolean;
+    agenda?: SpaceEventSummary[];
+    myAgenda?: SpaceEventSummary[];
+    tools?: SpaceTools;
+    spaceTab?: string;
+    spaceSearch?: string;
+    spacePages?: { previous: string | null; next: string | null };
     spaces: Space[];
     posts: FeedPost[];
     stories?: StorySummary[];
@@ -210,7 +226,7 @@ function StoryRail({
     stories: StorySummary[];
     canCreate: boolean;
 }) {
-    if (!canCreate && stories.length === 0) {
+    if (stories.length === 0) {
         return null;
     }
 
@@ -295,60 +311,42 @@ function SpacePulse({ spaces }: { spaces: Space[] }) {
     }
 
     return (
-        <section className="mb-4 sm:mb-5" aria-labelledby="space-pulse-title">
-            <div className="mb-3 flex items-end justify-between px-1">
-                <div>
-                    <p className="text-[0.68rem] font-extrabold tracking-[0.16em] text-primary uppercase">
-                        Space pulse
-                    </p>
-                    <h2
-                        id="space-pulse-title"
-                        className="mt-0.5 text-lg font-extrabold tracking-tight"
-                    >
-                        Drop into your circles
-                    </h2>
-                </div>
+        <nav
+            className="mb-2 flex [scrollbar-width:none] gap-2 overflow-auto py-1 xl:hidden"
+            aria-label="Your spaces"
+        >
+            {spaces.map((space) => (
                 <Link
-                    href="/spaces"
-                    className="social-focus rounded-full px-2 py-1 text-xs font-bold text-primary hover:bg-primary/8"
+                    className="social-chip social-focus shrink-0 gap-2 py-1 pl-1.5 text-xs"
+                    key={space.slug}
+                    href={'/spaces/' + space.slug}
                 >
-                    Explore all
+                    <span className="size-7 shrink-0 overflow-hidden rounded-full">
+                        <SpaceCover seed={space.slug} />
+                    </span>
+                    <span className="max-w-40 truncate">{space.name}</span>
                 </Link>
-            </div>
-            <div className="-mx-3 flex snap-x scroll-px-4 [scrollbar-width:none] gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:scroll-px-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
-                {spaces.slice(0, 8).map((space) => (
-                    <Link
-                        key={space.slug}
-                        href={`/spaces/${space.slug}`}
-                        className="social-card social-card-interactive social-focus group flex w-40 shrink-0 snap-start flex-col overflow-hidden rounded-[1.25rem] sm:w-44"
-                    >
-                        <div className="relative h-[4.75rem] shrink-0 overflow-hidden bg-secondary/70">
-                            <SpaceCover
-                                seed={space.slug}
-                                className="absolute inset-0 transition-transform duration-300 group-hover:scale-[1.025]"
-                            />
-                        </div>
-                        <div className="flex min-h-[4.5rem] flex-col px-3.5 py-3">
-                            <span className="line-clamp-2 text-sm leading-5 font-extrabold tracking-[-0.01em]">
-                                {space.name}
-                            </span>
-                            <span className="mt-1.5 text-[0.68rem] leading-4 font-semibold text-muted-foreground">
-                                {space.memberCount.toLocaleString()}{' '}
-                                {space.memberCount === 1 ? 'member' : 'members'}
-                            </span>
-                        </div>
-                    </Link>
-                ))}
-            </div>
-        </section>
+            ))}
+        </nav>
     );
 }
 
-function Composer({ spaces }: { spaces: Space[] }) {
+function Composer({
+    spaces,
+    tools,
+    initialKind,
+    onPublished,
+}: {
+    spaces: Space[];
+    tools?: SpaceTools;
+    initialKind: PostKind;
+    onPublished: () => void;
+}) {
     const { auth } = usePage<{ auth: Auth }>().props;
     const [pendingMedia, setPendingMedia] = useState<PendingGalleryImage[]>([]);
     const previewUrls = useRef(new Set<string>());
     const { data, setData, post, processing, errors, reset } = useForm<{
+        kind: PostKind;
         body: string;
         space: string;
         images: File[];
@@ -357,6 +355,7 @@ function Composer({ spaces }: { spaces: Space[] }) {
         poll_options: string[];
         poll_duration: string;
     }>({
+        kind: initialKind,
         body: '',
         space: spaces[0]?.slug ?? '',
         images: [],
@@ -450,6 +449,7 @@ function Composer({ spaces }: { spaces: Space[] }) {
                     'poll_options',
                     'poll_duration',
                 );
+                onPublished();
             },
         });
     };
@@ -491,7 +491,11 @@ function Composer({ spaces }: { spaces: Space[] }) {
                 <AvatarMark name={auth.user.name} className="size-11" />
                 <div className="min-w-0 flex-1">
                     <p className="text-sm font-black tracking-[-0.015em]">
-                        Share an update
+                        {data.kind === 'post'
+                            ? 'Share an update'
+                            : data.kind === 'question'
+                              ? 'Ask a question'
+                              : 'Share a resource'}
                     </p>
                     <div className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <span className="shrink-0">Posting to</span>
@@ -527,16 +531,51 @@ function Composer({ spaces }: { spaces: Space[] }) {
                     </div>
                 </div>
             </div>
+            {tools && (tools.questions || tools.library) && !poll && (
+                <div
+                    role="group"
+                    aria-label="Post type"
+                    className="mt-3 flex flex-wrap gap-1 px-4 sm:px-5"
+                >
+                    {(['post', 'question', 'resource'] as const)
+                        .filter(
+                            (k) =>
+                                k === 'post' ||
+                                (k === 'question'
+                                    ? tools.questions
+                                    : tools.library),
+                        )
+                        .map((k) => (
+                            <button
+                                type="button"
+                                className="social-focus min-h-10 rounded-full px-3 text-xs font-bold capitalize hover:bg-secondary aria-pressed:bg-primary/10 aria-pressed:text-primary"
+                                key={k}
+                                aria-pressed={data.kind === k}
+                                onClick={() => setData('kind', k)}
+                            >
+                                {k}
+                            </button>
+                        ))}
+                </div>
+            )}
             <div className="px-4 pt-1 sm:px-5">
                 <textarea
                     name="body"
                     value={data.body}
                     onChange={(event) => setData('body', event.target.value)}
                     maxLength={2000}
-                    rows={4}
-                    placeholder="What is worth sharing today?"
-                    className="min-h-28 w-full resize-y bg-transparent px-0 py-4 text-[1.02rem] leading-7 outline-none placeholder:text-muted-foreground/70"
+                    rows={3}
+                    aria-label="Post content"
+                    placeholder={
+                        data.kind === 'question'
+                            ? 'What would you like help with?'
+                            : data.kind === 'resource'
+                              ? 'Share a useful guide or reference…'
+                              : 'What is worth sharing today?'
+                    }
+                    className="min-h-24 w-full resize-y bg-transparent px-0 py-4 text-[1.02rem] leading-7 outline-none placeholder:text-muted-foreground/70"
                 />
+                <InputError message={errors.kind} />
                 <InputError className="pb-3" message={errors.body} />
             </div>
             <PostGalleryEditor
@@ -551,12 +590,14 @@ function Composer({ spaces }: { spaces: Space[] }) {
                 altError={altError}
                 compact
             />
-            <PostPollEditor
-                value={poll}
-                onChange={updatePoll}
-                errors={galleryErrors}
-                compact
-            />
+            {data.kind === 'post' && (
+                <PostPollEditor
+                    value={poll}
+                    onChange={updatePoll}
+                    errors={galleryErrors}
+                    compact
+                />
+            )}
             <div className="flex items-center justify-between gap-3 border-t border-border/65 bg-secondary/28 px-4 py-3 sm:px-5">
                 <div className="flex min-w-0 items-center gap-2">
                     <span className="truncate text-xs font-semibold text-muted-foreground">
@@ -582,47 +623,6 @@ function Composer({ spaces }: { spaces: Space[] }) {
                 </Button>
             </div>
         </form>
-    );
-}
-
-function MobileComposerLauncher({ spaces }: { spaces: Space[] }) {
-    const { auth, draftSummary } = usePage<{
-        auth: Auth;
-        draftSummary: { count: number };
-    }>().props;
-    const selectedSpace = spaces[0]?.slug;
-    const composeUrl = selectedSpace
-        ? `/compose?space=${encodeURIComponent(selectedSpace)}`
-        : '/compose';
-
-    return (
-        <div className="social-card overflow-hidden rounded-[1.35rem] sm:hidden">
-            <Link
-                href={composeUrl}
-                className="social-focus flex min-h-20 items-center gap-3 px-4 py-4"
-            >
-                <AvatarMark name={auth.user.name} className="size-11" />
-                <span className="flex min-h-12 min-w-0 flex-1 items-center rounded-full bg-secondary/70 px-4 text-sm font-semibold text-muted-foreground">
-                    Share something with your community
-                </span>
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-full text-primary">
-                    <ImagePlus className="size-5" aria-hidden="true" />
-                </span>
-            </Link>
-            <div className="flex items-center justify-between gap-3 border-t border-border/65 bg-secondary/25 px-4 py-2.5">
-                <span className="text-xs font-semibold text-muted-foreground">
-                    Opens a focused, full-screen composer
-                </span>
-                <Link
-                    href="/drafts"
-                    className="social-focus rounded-full px-2.5 py-1.5 text-xs font-extrabold text-primary hover:bg-primary/8"
-                >
-                    {draftSummary.count > 0
-                        ? `${draftSummary.count} ${draftSummary.count === 1 ? 'draft' : 'drafts'}`
-                        : 'Drafts'}
-                </Link>
-            </div>
-        </div>
     );
 }
 
@@ -843,11 +843,19 @@ export function PostCard({
     };
 
     return (
-        <article className="social-card rounded-[1.35rem] p-4 sm:p-5">
+        <article className="social-card rounded-[1.15rem] p-4 sm:p-5">
+            {item.kind && item.kind !== 'post' && (
+                <Link
+                    className="social-focus mb-3 inline-block rounded-full"
+                    href={item.url}
+                >
+                    <KindLabel kind={item.kind} solved={item.solved} />
+                </Link>
+            )}
             <header className="flex flex-wrap items-start gap-3">
                 <AvatarMark name={item.author.name} className="size-11" />
                 <div className="min-w-0 flex-1">
-                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5">
                         {item.author.profileVisible ? (
                             <Link
                                 href={`/people/${item.author.handle}`}
@@ -894,7 +902,7 @@ export function PostCard({
                         )}
                     </Link>
                 </div>
-                <div className="flex w-full flex-wrap items-center gap-1 border-t border-border/60 pt-2 sm:w-auto sm:shrink-0 sm:gap-2 sm:border-0 sm:pt-0">
+                <div className="flex items-center gap-1">
                     <AuthoredContentMenu
                         body={item.body}
                         canEdit={item.canEdit}
@@ -944,74 +952,10 @@ export function PostCard({
                             </span>
                         </button>
                     )}
-                    <button
-                        type="button"
-                        onClick={toggleSaved}
-                        disabled={saving}
-                        aria-pressed={item.isSaved}
-                        className={`social-focus inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors disabled:opacity-60 ${
-                            item.isSaved
-                                ? 'bg-primary/10 text-primary hover:bg-primary/15'
-                                : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
-                        }`}
-                    >
-                        <Bookmark
-                            className={`size-3.5 ${item.isSaved ? 'fill-current' : ''}`}
-                            aria-hidden="true"
-                        />
-                        {item.isSaved ? 'Saved' : 'Save'}
-                    </button>
-                    {item.isSaved && savedLibrary && (
-                        <SavedCollectionAssignment
-                            library={savedLibrary}
-                            postId={item.id}
-                            selectedIds={item.savedCollectionIds ?? []}
-                        />
-                    )}
-                    <button
-                        type="button"
-                        onClick={handleCopy}
-                        aria-label="Copy post link"
-                        className="social-focus inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                    >
-                        <Share2 className="size-3.5" aria-hidden="true" />
-                        {copyFeedback ? 'Copied' : 'Copy link'}
-                    </button>
-                    <PostShareAction post={item} />
-                    <Link
-                        href={`${item.url}#conversation`}
-                        className="social-focus inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                    >
-                        <MessageCircle
-                            className="size-3.5"
-                            aria-hidden="true"
-                        />
-                        {item.commentsCount > 0
-                            ? `${item.commentsCount.toLocaleString()} ${item.commentsCount === 1 ? 'comment' : 'comments'}`
-                            : 'Start conversation'}
-                    </Link>
-                    {item.hasReported ? (
-                        <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-secondary px-3 text-xs font-bold text-muted-foreground">
-                            <Flag className="size-3.5" aria-hidden="true" />
-                            Reported
-                        </span>
-                    ) : (
-                        item.canReport && (
-                            <button
-                                type="button"
-                                onClick={() => setReporting((open) => !open)}
-                                aria-expanded={reporting}
-                                className="social-focus inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-                            >
-                                <Flag className="size-3.5" aria-hidden="true" />
-                                Report
-                            </button>
-                        )
-                    )}
                 </div>
             </header>
             {item.body !== '' && (
-                <p className="mt-4 text-[1.01rem] leading-7 whitespace-pre-wrap text-foreground/92 sm:text-[1.04rem] sm:leading-8">
+                <p className="mt-3.5 text-base leading-[1.65] wrap-anywhere whitespace-pre-wrap text-foreground/95 sm:text-[1.03rem]">
                     <MentionText
                         body={previewBody}
                         mentions={item.mentions}
@@ -1035,11 +979,91 @@ export function PostCard({
             {item.video && <PostVideo video={item.video} className="mt-4" />}
             <SharedPostPreview share={item.share} className="mt-4" />
             <PostPoll postId={item.id} poll={item.poll} />
-            <PostReactions
-                postId={item.id}
-                reactions={item.reactions}
-                reactionTypes={reactionTypes}
-            />
+            <div className="mt-3 flex flex-wrap items-center justify-between border-t py-1.5">
+                <PostReactions
+                    compact
+                    postId={item.id}
+                    reactions={item.reactions}
+                    reactionTypes={reactionTypes}
+                />
+                <div className="ml-auto flex flex-wrap items-center">
+                    <button
+                        type="button"
+                        onClick={toggleSaved}
+                        disabled={saving}
+                        title={item.isSaved ? 'Remove from saved' : 'Save post'}
+                        aria-pressed={item.isSaved}
+                        className={`social-focus inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-xs font-semibold transition-colors disabled:opacity-60 sm:px-2.5 ${
+                            item.isSaved
+                                ? 'bg-primary/10 text-primary hover:bg-primary/15'
+                                : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
+                        }`}
+                    >
+                        <Bookmark
+                            className={`size-[1.125rem] ${item.isSaved ? 'fill-current' : ''}`}
+                            aria-hidden="true"
+                        />
+                        <span className="sr-only sm:not-sr-only">
+                            {item.isSaved ? 'Saved' : 'Save'}
+                        </span>
+                    </button>
+                    {item.isSaved && savedLibrary && (
+                        <SavedCollectionAssignment
+                            library={savedLibrary}
+                            postId={item.id}
+                            selectedIds={item.savedCollectionIds ?? []}
+                        />
+                    )}
+                    <button
+                        type="button"
+                        onClick={handleCopy}
+                        title="Copy post link"
+                        aria-label="Copy post link"
+                        className="social-focus inline-flex min-h-10 items-center gap-1.5 rounded-xl px-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:px-2.5"
+                    >
+                        <Share2
+                            className="size-[1.125rem]"
+                            aria-hidden="true"
+                        />
+                        <span
+                            className={
+                                copyFeedback
+                                    ? undefined
+                                    : 'sr-only sm:not-sr-only'
+                            }
+                            role="status"
+                        >
+                            {copyFeedback ? 'Copied' : 'Copy link'}
+                        </span>
+                    </button>
+                    <PostShareAction post={item} responsive />
+                    {item.hasReported ? (
+                        <span className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-xl bg-secondary px-3 text-xs font-bold text-muted-foreground">
+                            <Flag
+                                className="size-[1.125rem]"
+                                aria-hidden="true"
+                            />
+                            Reported
+                        </span>
+                    ) : (
+                        item.canReport && (
+                            <button
+                                type="button"
+                                onClick={() => setReporting((open) => !open)}
+                                title="Report post"
+                                aria-expanded={reporting}
+                                className="social-focus inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl px-2 text-xs font-bold text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground sm:px-2.5"
+                            >
+                                <Flag
+                                    className="size-[1.125rem]"
+                                    aria-hidden="true"
+                                />
+                                <span className="sr-only">Report</span>
+                            </button>
+                        )
+                    )}
+                </div>
+            </div>
             {reporting && (
                 <form
                     onSubmit={submitReport}
@@ -1128,9 +1152,13 @@ export function PostCard({
 }
 
 function FeedRail({
+    agenda,
+    myAgenda,
     spaces,
     selectedSpace,
 }: {
+    agenda: SpaceEventSummary[];
+    myAgenda: SpaceEventSummary[];
     spaces: Space[];
     selectedSpace: string | null;
 }) {
@@ -1139,9 +1167,10 @@ function FeedRail({
             className="hidden space-y-4 xl:sticky xl:top-6 xl:block xl:self-start"
             aria-label="Community context"
         >
-            <div className="social-card rounded-[1.35rem] p-4">
-                <div className="flex items-center justify-between px-1">
-                    <h2 className="font-extrabold tracking-tight">
+            <Agenda events={agenda} rsvps={myAgenda} />
+            <div className="social-card rounded-[1.15rem] p-5">
+                <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-bold tracking-tight">
                         Your spaces
                     </h2>
                     <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-extrabold">
@@ -1153,7 +1182,7 @@ function FeedRail({
                         <Link
                             key={space.slug}
                             href={`/spaces/${space.slug}`}
-                            className={`social-focus flex items-center gap-3 rounded-2xl p-2.5 transition-colors ${selectedSpace === space.slug ? 'bg-primary/8' : 'hover:bg-secondary'}`}
+                            className={`social-focus -mx-2 flex items-center gap-3 rounded-xl p-2 transition-colors ${selectedSpace === space.slug ? 'bg-primary/8' : 'hover:bg-secondary'}`}
                         >
                             <span className="h-10 w-12 shrink-0 overflow-hidden rounded-xl bg-primary/8">
                                 <SpaceCover seed={space.slug} />
@@ -1163,7 +1192,10 @@ function FeedRail({
                                     {space.name}
                                 </span>
                                 <span className="block text-xs font-medium text-muted-foreground">
-                                    {space.memberCount.toLocaleString()} members
+                                    {space.memberCount.toLocaleString()}{' '}
+                                    {space.memberCount === 1
+                                        ? 'member'
+                                        : 'members'}
                                 </span>
                             </span>
                             {space.visibility === 'public' ? (
@@ -1188,33 +1220,19 @@ function FeedRail({
                     <ArrowRight className="size-4" aria-hidden="true" />
                 </Link>
             </div>
-
-            <div className="social-card overflow-hidden rounded-[1.35rem] border-foreground bg-foreground p-5 text-background">
-                <CommunitySignal className="text-mint" />
-                <p className="mt-5 text-[0.68rem] font-extrabold tracking-[0.14em] text-mint uppercase">
-                    Open by design
-                </p>
-                <p className="mt-2 text-xl font-black tracking-[-0.03em]">
-                    The feed follows time, not attention.
-                </p>
-                <p className="mt-3 text-sm leading-6 text-background/65">
-                    Communities keep control of their conversations, members,
-                    and pace.
-                </p>
-            </div>
         </aside>
     );
 }
 
 function TopicHeader({ topic }: { topic: FeedTopic }) {
     return (
-        <header className="social-card relative mb-5 overflow-hidden rounded-[1.55rem] border-foreground bg-foreground px-5 py-6 text-background sm:px-7 sm:py-8">
+        <header className="social-card relative mb-5 overflow-hidden rounded-[1.55rem] border-foreground bg-foreground px-5 py-6 text-white sm:px-7 sm:py-8 dark:border-border dark:bg-card">
             <div
                 className="pointer-events-none absolute -top-16 -right-10 size-48 rounded-full border-[2.25rem] border-white/[0.045]"
                 aria-hidden="true"
             />
             <div className="relative flex items-start gap-4">
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-mint text-ink shadow-[0_14px_28px_-18px_rgba(0,0,0,.8)] sm:size-14">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-mint text-slate-950 shadow-[0_14px_28px_-18px_rgba(0,0,0,.8)] sm:size-14">
                     <Hash
                         className="size-6 sm:size-7"
                         strokeWidth={2.5}
@@ -1228,7 +1246,7 @@ function TopicHeader({ topic }: { topic: FeedTopic }) {
                     <h1 className="mt-1 text-3xl leading-none font-black tracking-[-0.055em] break-words sm:text-[2.65rem]">
                         #{topic.name}
                     </h1>
-                    <p className="mt-3 max-w-xl text-sm leading-6 text-background/67">
+                    <p className="mt-3 max-w-xl text-sm leading-6 text-white/80">
                         {topic.visiblePostCount.toLocaleString()} visible{' '}
                         {topic.visiblePostCount === 1
                             ? 'conversation'
@@ -1236,12 +1254,13 @@ function TopicHeader({ topic }: { topic: FeedTopic }) {
                         , filtered for your current access and ordered by time.
                     </p>
                     <div className="mt-4 flex flex-wrap items-center gap-2">
-                        <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-[0.68rem] font-extrabold text-background/80">
-                            Chronological
-                        </span>
-                        <span className="rounded-full bg-white/[0.08] px-3 py-1.5 text-[0.68rem] font-extrabold text-background/80">
-                            Access-aware
-                        </span>
+                        {(topic.visiblePostCount > 0 || topic.watching) && (
+                            <WatchButton
+                                kind="topics"
+                                id={topic.id}
+                                active={topic.watching}
+                            />
+                        )}
                         <Link
                             href="/search"
                             className="social-focus inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-extrabold text-mint transition-colors hover:bg-white/[0.07]"
@@ -1260,6 +1279,14 @@ function TopicHeader({ topic }: { topic: FeedTopic }) {
 }
 
 export default function Feed({
+    briefing,
+    catchUp = false,
+    agenda = [],
+    myAgenda = [],
+    tools,
+    spaceTab = 'all',
+    spaceSearch = '',
+    spacePages,
     spaces,
     posts,
     stories = [],
@@ -1275,6 +1302,15 @@ export default function Feed({
     status,
 }: FeedProps) {
     const { spaceWelcome } = usePage().flash;
+    const viewerName = usePage<{ auth: Auth }>().props.auth.user.name;
+    const [composing, setComposing] = useState(false);
+    const filtered = spaceTab !== 'all' || !!spaceSearch || catchUp;
+    const initialKind: PostKind =
+        spaceTab === 'library'
+            ? 'resource'
+            : ['questions', 'open', 'solved'].includes(spaceTab)
+              ? 'question'
+              : 'post';
     const savedView = viewMode === 'saved';
     const followingView = viewMode === 'following';
     const favoritesView = viewMode === 'favorites';
@@ -1310,95 +1346,126 @@ export default function Feed({
                 }
             />
             <main className="social-page">
-                <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,44rem)_20rem] xl:justify-center">
+                <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,45rem)_19rem] xl:justify-center">
                     <div className="min-w-0">
-                        {topicView ? (
+                        {briefing ? (
+                            <HomeCover briefing={briefing} catchUp={catchUp} />
+                        ) : topicView ? (
                             <TopicHeader topic={topic} />
                         ) : (
-                            <header className="mb-4 px-1 sm:mb-5">
-                                <div className="flex flex-wrap items-end justify-between gap-3">
-                                    <div>
-                                        <div className="flex items-center gap-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase">
-                                            <CommunitySignal />
-                                            {savedView
-                                                ? 'Your private library'
-                                                : (sourceTimeline?.eyebrow ??
-                                                  (selected
-                                                      ? 'Inside this space'
-                                                      : 'Your social home'))}
-                                        </div>
-                                        <h1 className="mt-1 text-2xl font-black tracking-[-0.035em] sm:text-[2rem]">
-                                            {savedView
-                                                ? 'Saved posts'
-                                                : (sourceTimeline?.title ??
-                                                  selected?.name ??
-                                                  'Good to see you.')}
-                                        </h1>
-                                        <p className="mt-1 max-w-xl text-sm leading-6 text-muted-foreground">
-                                            {savedView
-                                                ? 'A private reading list of posts you want to revisit. Group them into collections when you’re ready.'
-                                                : (sourceTimeline?.description ??
-                                                  selected?.description ??
-                                                  'Fresh conversations from the communities you chose — always chronological.')}
-                                        </p>
+                            <header
+                                className={
+                                    selected
+                                        ? 'social-card mb-4 overflow-hidden rounded-[1.6rem]'
+                                        : 'mb-4 px-1 sm:mb-5'
+                                }
+                            >
+                                {selected && (
+                                    <div className="relative h-28 overflow-hidden sm:h-36">
+                                        <Horizon theme={tools?.theme} />
                                     </div>
-                                    {selected && !savedView && (
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <FavoriteButton
-                                                endpoint={`/spaces/${encodeURIComponent(selected.slug)}/favorite`}
-                                                isFavorite={
-                                                    selectedSpaceIsFavorite
-                                                }
-                                            />
-                                            {selected.canManage && (
-                                                <Button
-                                                    asChild
-                                                    variant="outline"
-                                                >
-                                                    <Link
-                                                        href={`/spaces/${selected.slug}/manage`}
-                                                    >
-                                                        Manage
-                                                    </Link>
-                                                </Button>
-                                            )}
-                                            {!selected.isMember &&
-                                                selected.visibility ===
-                                                    'public' && (
+                                )}
+                                <div className={selected ? 'p-5' : ''}>
+                                    <div className="flex flex-wrap items-end justify-between gap-3">
+                                        <div className="max-w-full min-w-0">
+                                            <div className="flex items-center gap-2 text-xs font-extrabold tracking-[0.12em] text-primary uppercase">
+                                                <CommunitySignal />
+                                                {savedView
+                                                    ? 'Your private library'
+                                                    : (sourceTimeline?.eyebrow ??
+                                                      (selected
+                                                          ? selected.visibility +
+                                                            ' · ' +
+                                                            selected.memberCount +
+                                                            ' members'
+                                                          : 'Your social home'))}
+                                            </div>
+                                            <h1 className="mt-1 text-2xl font-black tracking-[-0.035em] wrap-anywhere sm:text-[2rem]">
+                                                {savedView
+                                                    ? 'Saved posts'
+                                                    : (sourceTimeline?.title ??
+                                                      selected?.name ??
+                                                      'Good to see you.')}
+                                            </h1>
+                                            <p className="mt-1 max-w-xl text-sm leading-6 wrap-anywhere text-muted-foreground">
+                                                {savedView
+                                                    ? 'A private reading list of posts you want to revisit. Group them into collections when you’re ready.'
+                                                    : (sourceTimeline?.description ??
+                                                      selected?.description ??
+                                                      '')}
+                                            </p>
+                                        </div>
+                                        {selected && !savedView && (
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <FavoriteButton
+                                                    endpoint={`/spaces/${encodeURIComponent(selected.slug)}/favorite`}
+                                                    isFavorite={
+                                                        selectedSpaceIsFavorite
+                                                    }
+                                                />
+                                                {selected.canManage && (
                                                     <Button
-                                                        onClick={joinSelected}
-                                                    >
-                                                        Join space
-                                                    </Button>
-                                                )}
-                                            {selected.isMember &&
-                                                !selected.isOwner && (
-                                                    <Button
-                                                        onClick={leaveSelected}
+                                                        asChild
                                                         variant="outline"
                                                     >
-                                                        Leave
+                                                        <Link
+                                                            href={`/spaces/${selected.slug}/manage`}
+                                                        >
+                                                            Manage
+                                                        </Link>
                                                     </Button>
                                                 )}
-                                            <Link
-                                                href="/feed"
-                                                className="social-focus rounded-xl px-3 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary/8"
-                                            >
-                                                Full feed
-                                            </Link>
-                                        </div>
-                                    )}
+                                                {!selected.isMember &&
+                                                    selected.visibility ===
+                                                        'public' && (
+                                                        <Button
+                                                            onClick={
+                                                                joinSelected
+                                                            }
+                                                        >
+                                                            Join space
+                                                        </Button>
+                                                    )}
+                                                {selected.isMember &&
+                                                    !selected.isOwner && (
+                                                        <Button
+                                                            onClick={
+                                                                leaveSelected
+                                                            }
+                                                            variant="outline"
+                                                        >
+                                                            Leave
+                                                        </Button>
+                                                    )}
+                                                <Link
+                                                    href="/feed"
+                                                    className="social-focus rounded-xl px-3 py-2 text-sm font-bold text-primary transition-colors hover:bg-primary/8"
+                                                >
+                                                    Full feed
+                                                </Link>
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </header>
                         )}
 
+                        {selected && tools && (
+                            <SpaceChannels
+                                tools={tools}
+                                slug={selected.slug}
+                                tab={spaceTab}
+                                search={spaceSearch}
+                            />
+                        )}
+                        <Agenda events={agenda} rsvps={myAgenda} compact />
                         {savedView && savedLibrary && (
                             <SavedLibraryControls {...savedLibrary} />
                         )}
 
                         {!selected && !savedView && !topicView && (
                             <nav
-                                className="mb-4 flex w-fit max-w-full flex-wrap rounded-2xl bg-secondary/70 p-1 sm:rounded-full"
+                                className="my-2 flex max-w-full [scrollbar-width:none] gap-1 overflow-x-auto border-b sm:my-4 sm:gap-4"
                                 aria-label="Choose timeline"
                             >
                                 {timelineTabs.map(({ mode, href, label }) => (
@@ -1406,14 +1473,14 @@ export default function Feed({
                                         key={mode}
                                         href={href}
                                         aria-current={
-                                            viewMode === mode
+                                            !catchUp && viewMode === mode
                                                 ? 'page'
                                                 : undefined
                                         }
-                                        className={`social-focus flex min-h-11 items-center rounded-full px-3 text-sm font-extrabold transition-colors sm:px-4 ${
-                                            viewMode === mode
-                                                ? 'bg-card text-foreground shadow-sm'
-                                                : 'text-muted-foreground hover:text-foreground'
+                                        className={`social-focus flex min-h-11 flex-1 items-center justify-center border-b-2 px-1 text-[0.8rem] font-semibold whitespace-nowrap transition-colors focus-visible:ring-inset sm:flex-none sm:px-3 sm:text-[0.94rem] ${
+                                            !catchUp && viewMode === mode
+                                                ? 'border-primary text-primary'
+                                                : 'border-transparent text-muted-foreground hover:text-foreground'
                                         }`}
                                     >
                                         {label}
@@ -1422,7 +1489,8 @@ export default function Feed({
                             </nav>
                         )}
 
-                        {!selected &&
+                        {!filtered &&
+                            !selected &&
                             !savedView &&
                             !sourceTimeline &&
                             !topicView && (
@@ -1432,12 +1500,15 @@ export default function Feed({
                                     )}
                                 />
                             )}
-                        {!savedView && !sourceTimeline && !topicView && (
-                            <StoryRail
-                                stories={stories}
-                                canCreate={postingSpaces.length > 0}
-                            />
-                        )}
+                        {!filtered &&
+                            !savedView &&
+                            !sourceTimeline &&
+                            !topicView && (
+                                <StoryRail
+                                    stories={stories}
+                                    canCreate={postingSpaces.length > 0}
+                                />
+                            )}
                         {selected && spaceWelcome && (
                             <section
                                 aria-labelledby="space-welcome-title"
@@ -1477,7 +1548,7 @@ export default function Feed({
                                 {status}
                             </div>
                         )}
-                        {selected && !savedView && !topicView && (
+                        {selected && !filtered && !savedView && !topicView && (
                             <>
                                 <SpaceEventsPreview
                                     events={events}
@@ -1503,16 +1574,69 @@ export default function Feed({
                                         : 'Community feed'
                             }
                         >
-                            {!savedView && !sourceTimeline && !topicView && (
-                                <>
-                                    <MobileComposerLauncher
-                                        spaces={postingSpaces}
-                                    />
-                                    <div className="hidden sm:block">
-                                        <Composer spaces={postingSpaces} />
+                            {!catchUp &&
+                                !spaceSearch &&
+                                spaceTab !== 'solved' &&
+                                !savedView &&
+                                !sourceTimeline &&
+                                !topicView &&
+                                postingSpaces.length > 0 && (
+                                    <div>
+                                        <div className="social-card flex min-h-16 items-center gap-2 rounded-2xl p-2.5 sm:gap-3 sm:p-4">
+                                            <AvatarMark
+                                                name={viewerName}
+                                                className="size-10"
+                                            />
+                                            <button
+                                                className="social-focus min-h-11 min-w-0 flex-1 rounded-xl bg-background px-3.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-primary/10"
+                                                aria-expanded={composing}
+                                                onClick={() =>
+                                                    setComposing(!composing)
+                                                }
+                                            >
+                                                {composing
+                                                    ? 'Close composer'
+                                                    : initialKind === 'question'
+                                                      ? 'Ask a question'
+                                                      : initialKind ===
+                                                          'resource'
+                                                        ? 'Share a resource'
+                                                        : 'Share an update…'}
+                                            </button>
+                                            <Link
+                                                href="/stories/create"
+                                                className="social-focus inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm font-bold text-primary hover:bg-primary/10"
+                                            >
+                                                <Plus
+                                                    className="size-4"
+                                                    aria-hidden="true"
+                                                />
+                                                Story
+                                            </Link>
+                                        </div>
+                                        <div
+                                            hidden={!composing}
+                                            className="mt-3 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-2"
+                                        >
+                                            <Composer
+                                                key={
+                                                    (selectedSpace ?? 'home') +
+                                                    initialKind
+                                                }
+                                                spaces={postingSpaces}
+                                                tools={
+                                                    initialKind === 'post'
+                                                        ? tools
+                                                        : undefined
+                                                }
+                                                initialKind={initialKind}
+                                                onPublished={() =>
+                                                    setComposing(false)
+                                                }
+                                            />
+                                        </div>
                                     </div>
-                                </>
-                            )}
+                                )}
                             {posts.length === 0 ? (
                                 <div className="social-card rounded-[1.35rem] px-6 py-12 text-center">
                                     <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -1539,28 +1663,50 @@ export default function Feed({
                                         )}
                                     </div>
                                     <h2 className="mt-4 text-lg font-extrabold">
-                                        {savedView
-                                            ? savedLibrary?.pagination.previous
-                                                ? 'No posts on this page.'
-                                                : savedLibrary?.activeCollection
-                                                  ? 'No posts in this collection yet.'
-                                                  : 'Nothing saved yet.'
-                                            : (sourceTimeline?.emptyTitle ??
-                                              (topicView
-                                                  ? `No visible posts for #${topic.name}.`
-                                                  : 'The room is ready.'))}
+                                        {filtered
+                                            ? catchUp
+                                                ? 'You’re caught up.'
+                                                : 'No matching posts.'
+                                            : savedView
+                                              ? savedLibrary?.pagination
+                                                    .previous
+                                                  ? 'No posts on this page.'
+                                                  : savedLibrary?.activeCollection
+                                                    ? 'No posts in this collection yet.'
+                                                    : 'Nothing saved yet.'
+                                              : (sourceTimeline?.emptyTitle ??
+                                                (topicView
+                                                    ? `No visible posts for #${topic.name}.`
+                                                    : 'The room is ready.'))}
                                     </h2>
                                     <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-                                        {savedView
-                                            ? savedLibrary?.pagination.previous
-                                                ? 'Go to the previous page to see more saved posts.'
-                                                : savedLibrary?.activeCollection
-                                                  ? 'In All saved, choose Collections on a post to add it here.'
-                                                  : 'Use Save on any post to keep it here for later.'
-                                            : (sourceTimeline?.emptyDescription ??
-                                              (topicView
-                                                  ? 'Posts may have been removed, moderated, or moved outside your current community access.'
-                                                  : 'Be the first member to start a thoughtful conversation here.'))}
+                                        {filtered ? (
+                                            <Link
+                                                className="social-focus text-primary"
+                                                href={
+                                                    selected
+                                                        ? '/spaces/' +
+                                                          selected.slug
+                                                        : '/feed'
+                                                }
+                                            >
+                                                Back to all posts
+                                            </Link>
+                                        ) : savedView ? (
+                                            savedLibrary?.pagination
+                                                .previous ? (
+                                                'Go to the previous page to see more saved posts.'
+                                            ) : savedLibrary?.activeCollection ? (
+                                                'In All saved, choose Collections on a post to add it here.'
+                                            ) : (
+                                                'Use Save on any post to keep it here for later.'
+                                            )
+                                        ) : (
+                                            (sourceTimeline?.emptyDescription ??
+                                            (topicView
+                                                ? 'Posts may have been removed, moderated, or moved outside your current community access.'
+                                                : 'Be the first member to start a thoughtful conversation here.'))
+                                        )}
                                     </p>
                                     {followingView && (
                                         <Button
@@ -1618,13 +1764,42 @@ export default function Feed({
                                 ))
                             )}
                         </section>
+                        {spacePages &&
+                            (spacePages.previous || spacePages.next) && (
+                                <nav
+                                    aria-label="Timeline pages"
+                                    className="mt-4 flex justify-between"
+                                >
+                                    {spacePages.previous && (
+                                        <Link
+                                            className="social-chip social-focus"
+                                            href={spacePages.previous}
+                                        >
+                                            Newer posts
+                                        </Link>
+                                    )}
+                                    {spacePages.next && (
+                                        <Link
+                                            className="social-chip social-focus ml-auto"
+                                            href={spacePages.next}
+                                        >
+                                            Older posts
+                                        </Link>
+                                    )}
+                                </nav>
+                            )}
                         {savedView && savedLibrary && (
                             <SavedLibraryPagination
                                 pagination={savedLibrary.pagination}
                             />
                         )}
                     </div>
-                    <FeedRail spaces={spaces} selectedSpace={selectedSpace} />
+                    <FeedRail
+                        agenda={agenda}
+                        myAgenda={myAgenda}
+                        spaces={spaces.filter((space) => space.isMember)}
+                        selectedSpace={selectedSpace}
+                    />
                 </div>
             </main>
         </>

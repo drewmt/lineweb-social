@@ -12,6 +12,16 @@ use Illuminate\Support\Facades\DB;
 final class VisibleCommentQuery
 {
     /** @return Builder<Comment> */
+    public function solutions(User $viewer): Builder
+    {
+        return $this->apply($viewer, Comment::query())
+            ->whereNull('parent_id')
+            ->whereIn('comments.id', DB::table('post_solutions')
+                ->whereColumn('post_solutions.post_id', 'comments.post_id')
+                ->select('comment_id'));
+    }
+
+    /** @return Builder<Comment> */
     public function forPost(User $viewer, Post $post): Builder
     {
         return $this->apply($viewer, Comment::query())

@@ -88,6 +88,9 @@ final class ManageAuthoredContent
                 'body' => $body,
                 'edited_at' => now(),
             ]);
+            if ($changed && $lockedComment->post->kind === 'question') {
+                DB::table('post_solutions')->where('comment_id', $lockedComment->id)->delete();
+            }
 
             return compact('changed', 'previousHandles');
         });

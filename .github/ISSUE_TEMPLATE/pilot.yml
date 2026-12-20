@@ -12,7 +12,7 @@ body:
       options:
         - label: I understand this is a public issue and have removed sensitive information.
           required: true
-        - label: I understand Lineweb Social is currently a public beta, not a stable 1.0 release.
+        - label: I understand Lineweb Social is in the 0.2.x series and does not yet have a 1.0 compatibility policy.
           required: true
   - type: dropdown
     id: stage

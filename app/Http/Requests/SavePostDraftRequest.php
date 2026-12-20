@@ -13,6 +13,8 @@ use Illuminate\Validation\Validator;
 
 class SavePostDraftRequest extends FormRequest
 {
+    public const TIME_RULES = ['bail', 'string', 'date_format:Y-m-d\TH:i:s\Z', 'after:now', 'before_or_equal:+90 days'];
+
     use HandlesPostGalleryUploads;
     use HandlesPostPoll;
 
@@ -38,6 +40,9 @@ class SavePostDraftRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'intent' => [$this->routeIs('drafts.publish') ? 'prohibited' : 'sometimes', 'nullable', 'in:schedule,video,post'],
+            'scheduled_for' => ['required_if:intent,schedule', 'prohibited_unless:intent,schedule', ...self::TIME_RULES],
+            'audience' => ['required_if:intent,schedule', 'string'],
             'body' => ['nullable', 'string', 'max:2000'],
             'space' => ['required', 'string', 'max:255', Rule::exists('spaces', 'slug')],
             ...$this->galleryUploadRules(),

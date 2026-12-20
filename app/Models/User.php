@@ -28,9 +28,12 @@ use Laravel\Sanctum\HasApiTokens;
 
 /**
  * @property int $id
+ * @property Carbon|null $feed_seen_at
+ * @property int|null $feed_seen_id
  * @property string $name
  * @property string $handle
  * @property string|null $headline
+ * @property string $cover_theme
  * @property string $email
  * @property string|null $bio
  * @property string|null $location
@@ -60,6 +63,7 @@ use Laravel\Sanctum\HasApiTokens;
     'name',
     'handle',
     'headline',
+    'cover_theme',
     'email',
     'bio',
     'location',
@@ -69,6 +73,8 @@ use Laravel\Sanctum\HasApiTokens;
     'password',
 ])]
 #[Hidden([
+    'feed_seen_at',
+    'feed_seen_id',
     'password',
     'two_factor_secret',
     'two_factor_recovery_codes',
@@ -445,6 +451,7 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
             'profile_visibility' => ProfileVisibility::class,
+            'feed_seen_at' => 'immutable_datetime',
             'is_discoverable' => 'boolean',
             'onboarding_dismissed_at' => 'datetime',
             'platform_role' => PlatformRole::class,

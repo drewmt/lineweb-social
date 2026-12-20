@@ -63,9 +63,14 @@ class SpaceController extends Controller
 
         $highlights = $feed->posts(user: $user, space: $space, highlightedOnly: true);
 
+        $tab = $request->string('tab', 'all')->toString();
+        $search = $request->string('q')->trim()->substr(0, 100)->toString();
         $response = Inertia::render('feed/index', [
+            'tools' => $space->tools(),
+            'spaceTab' => $tab,
+            'spaceSearch' => $search,
             'spaces' => $feed->spaces($user),
-            'posts' => $feed->posts($user, $space),
+            ...$feed->spacePage($user, $space, $tab, $search),
             'highlights' => $highlights,
             'events' => $events->upcoming($user, $space, 3),
             'stories' => $stories->active($user, $space),

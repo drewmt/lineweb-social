@@ -1,6 +1,11 @@
 import { Head, Link } from '@inertiajs/react';
 import { ArrowLeft, Flag, ShieldCheck, UsersRound } from 'lucide-react';
 import { SpaceCover } from '@/components/social/space-cover';
+import { ToolSettings } from '@/components/social/space-tools';
+import type {
+    SpaceActivity,
+    SpaceTools,
+} from '@/components/social/space-tools';
 import { AuditTimeline } from './components/audit-timeline';
 import { InvitationPanel } from './components/invitation-panel';
 import { InviteLinkPanel } from './components/invite-link-panel';
@@ -15,6 +20,8 @@ import type {
 } from './management-types';
 
 type ManageSpaceProps = {
+    tools: SpaceTools;
+    activity: SpaceActivity;
     space: ManagedSpace;
     members: ManagedMember[];
     invitations: PendingInvitation[];
@@ -30,6 +37,8 @@ type ManageSpaceProps = {
 };
 
 export default function ManageSpace({
+    tools,
+    activity,
     space,
     members,
     invitations,
@@ -122,6 +131,12 @@ export default function ManageSpace({
                         </div>
                     )}
 
+                    <ToolSettings
+                        slug={space.slug}
+                        tools={tools}
+                        activity={activity}
+                        owner={permissions.canTransferOwnership}
+                    />
                     <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
                         <div className="space-y-5">
                             <InviteLinkPanel

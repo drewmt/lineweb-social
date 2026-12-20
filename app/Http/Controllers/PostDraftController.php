@@ -11,10 +11,13 @@ use App\Models\PostPollOption;
 use App\Models\PostVideo;
 use App\Models\Space;
 use App\Models\User;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -76,7 +79,12 @@ class PostDraftController extends Controller
             $request->galleryUploads(),
             $request->galleryAltTexts(),
             $request->pollDefinition(),
+            $this->scheduleTime($request, $space),
         );
+
+        if ($draft->scheduled_for !== null) {
+            return to_route('drafts.index')->with('status', 'Post scheduled.');
+        }
 
         return to_route('drafts.edit', [
             'post' => $draft,
@@ -113,18 +121,62 @@ class PostDraftController extends Controller
     ): RedirectResponse {
         /** @var User $user */
         $user = $request->user();
-        $drafts->update(
+        $space = $this->validatedSpace($request);
+        $draft = $drafts->update(
             $user,
             $post,
-            $this->validatedSpace($request),
+            $space,
             $request->string('body')->toString(),
             $request->galleryUploads(),
             $request->galleryAltTexts(),
             $request->retainedMediaAltTexts($post),
             $request->pollDefinition(),
+            $this->scheduleTime($request, $space),
         );
 
+        if ($draft->scheduled_for !== null) {
+            return to_route('drafts.index')->with('status', 'Post scheduled.');
+        }
+
         return back()->with('status', 'Draft updated privately.');
+    }
+
+    private function scheduleTime(SavePostDraftRequest $request, Space $space): ?CarbonImmutable
+    {
+        if ($request->input('intent') !== 'schedule') {
+            return null;
+        }
+        if ($request->input('audience') !== $space->visibility->value) {
+            throw ValidationException::withMessages(['audience' => 'The audience changed. Refresh and check your Space before scheduling.']);
+        }
+
+        return CarbonImmutable::parse($request->string('scheduled_for')->toString());
+    }
+
+    public function schedule(Request $request, Post $post): RedirectResponse
+    {
+        $request->validate([
+            'version' => ['required', 'integer', 'min:1'],
+            'scheduled_for' => ['present', 'nullable', ...SavePostDraftRequest::TIME_RULES],
+        ]);
+        $time = $request->filled('scheduled_for') ? CarbonImmutable::parse($request->string('scheduled_for')->toString()) : null;
+        DB::transaction(function () use ($request, $post, $time): void {
+            $draft = Post::query()->lockForUpdate()->findOrFail($post->id);
+            abort_unless($draft->user_id === $request->user()?->getAuthIdentifier(), 403);
+            if ($draft->scheduled_for === null || $draft->schedule_version !== $request->integer('version') || $draft->published_at || $draft->hidden_at) {
+                throw ValidationException::withMessages(['scheduled_for' => 'This schedule changed. Refresh to see the latest version.']);
+            }
+            if ($time && ($draft->space->visibility->value !== $draft->schedule_visibility || ! $request->user()->can('createPost', $draft->space))) {
+                throw ValidationException::withMessages(['scheduled_for' => 'Space access changed. Move this post back to drafts first.']);
+            }
+            $draft->forceFill([
+                'scheduled_for' => $time,
+                'schedule_version' => $draft->schedule_version + 1,
+                'schedule_visibility' => $time ? $draft->schedule_visibility : null,
+            ])->save();
+        });
+
+        return back()->with('status', $time ? 'Schedule updated.' : 'Moved back to drafts.');
     }
 
     public function publish(
@@ -197,11 +249,15 @@ class PostDraftController extends Controller
         return [
             'id' => $draft->id,
             'body' => $draft->body,
+            'scheduledFor' => $draft->scheduled_for?->toIso8601ZuluString(),
+            'scheduleVersion' => $draft->schedule_version,
+            'scheduleIssue' => $draft->schedule_issue,
             'updatedAt' => $draft->updated_at?->toIso8601String() ?? now()->toIso8601String(),
             'editUrl' => route('drafts.edit', $draft),
             'space' => [
                 'name' => $draft->space->name,
                 'slug' => $draft->space->slug,
+                'visibility' => $draft->schedule_visibility ?? $draft->space->visibility->value,
             ],
             'media' => $media->for($draft),
             'mediaItems' => $media->galleryFor($draft),

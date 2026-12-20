@@ -52,6 +52,8 @@ class PersonalDataExport
                 'location' => $user->location,
                 'website_url' => $user->website_url,
                 'profile_visibility' => $user->profile_visibility->value,
+                'cover_theme' => $user->cover_theme,
+                'feed_seen_at' => $user->feed_seen_at?->toIso8601String(),
                 'is_discoverable' => $user->is_discoverable,
                 'onboarding_dismissed_at' => $user->onboarding_dismissed_at?->toIso8601String(),
                 'platform_role' => $user->platform_role->value,
@@ -72,6 +74,8 @@ class PersonalDataExport
             'saved_collection_posts' => $this->savedCollectionPosts($userId),
             'favorite_profiles' => $this->favoriteReferences('profile_favorites', 'profile_id', $userId),
             'favorite_spaces' => $this->favoriteReferences('space_favorites', 'space_id', $userId),
+            'watched_topics' => $this->favoriteReferences('topic_watches', 'topic_id', $userId),
+            'watched_threads' => $this->favoriteReferences('post_watches', 'post_id', $userId),
             'personal_feeds' => $this->personalFeeds($user),
             'profile_highlights' => $this->profileHighlights($userId),
             'following' => $this->following($userId),
@@ -146,7 +150,10 @@ class PersonalDataExport
         $rows = DB::table('spaces')
             ->where('owner_id', $userId)
             ->orderBy('id')
-            ->select(['id', 'name', 'slug', 'description', 'visibility', 'created_at', 'updated_at'])
+            ->select([
+                'id', 'name', 'slug', 'description', 'visibility', 'theme',
+                'questions_enabled', 'library_enabled', 'created_at', 'updated_at',
+            ])
             ->lazy(500);
 
         foreach ($rows as $row) {
@@ -263,7 +270,11 @@ class PersonalDataExport
                 'posts.id',
                 'spaces.slug as space_slug',
                 'posts.body',
+                'posts.kind',
                 'posts.published_at',
+                'posts.scheduled_for',
+                'posts.schedule_visibility',
+                'posts.schedule_issue',
                 'posts.edited_at',
                 'posts.hidden_at',
                 'posts.created_at',

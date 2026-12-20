@@ -7,14 +7,18 @@ import {
     FileText,
     Film,
     Home,
+    Moon,
+    Sun,
     ListFilter,
     MessageCircle,
+    Radar,
     Search,
     Settings2,
     UserRound,
     UserRoundCheck,
     UsersRound,
 } from 'lucide-react';
+import { AvatarMark } from '@/components/social/avatar-mark';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -22,82 +26,90 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserMenuContent } from '@/components/user-menu-content';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types';
 import { SocialLogo } from './social-logo';
 
-const navItems = [
-    { title: 'Home', subtitle: 'Your timeline', href: '/feed', icon: Home },
+const sections = [
     {
-        title: 'Reels',
-        subtitle: 'Videos from your spaces',
-        href: '/reels',
-        icon: Film,
+        title: 'Community',
+        items: [
+            {
+                title: 'Home',
+                subtitle: 'Your timeline',
+                href: '/feed',
+                icon: Home,
+            },
+            {
+                title: 'Spaces',
+                subtitle: 'Your communities',
+                href: '/spaces',
+                icon: Compass,
+            },
+            {
+                title: 'People',
+                subtitle: 'Discover members',
+                href: '/people',
+                icon: UsersRound,
+            },
+            {
+                title: 'Reels',
+                subtitle: 'Videos from your spaces',
+                href: '/reels',
+                icon: Film,
+            },
+            {
+                title: 'Messages',
+                subtitle: 'Private conversations',
+                href: '/messages',
+                icon: MessageCircle,
+            },
+            {
+                title: 'Notifications',
+                subtitle: 'Updates that matter',
+                href: '/notifications',
+                icon: Bell,
+            },
+        ],
     },
     {
-        title: 'Following',
-        subtitle: 'People you chose',
-        href: '/following',
-        icon: UserRoundCheck,
-    },
-    {
-        title: 'My feeds',
-        subtitle: 'Your private timelines',
-        href: '/my-feeds',
-        icon: ListFilter,
-    },
-    {
-        title: 'Search',
-        subtitle: 'Across your community',
-        href: '/search',
-        icon: Search,
-    },
-    {
-        title: 'Spaces',
-        subtitle: 'Your communities',
-        href: '/spaces',
-        icon: Compass,
-    },
-    {
-        title: 'People',
-        subtitle: 'Discover members',
-        href: '/people',
-        icon: UsersRound,
-    },
-    {
-        title: 'Messages',
-        subtitle: 'Private conversations',
-        href: '/messages',
-        icon: MessageCircle,
-    },
-    {
-        title: 'Saved',
-        subtitle: 'Your private reading list',
-        href: '/saved',
-        icon: Bookmark,
-    },
-    {
-        title: 'Drafts',
-        subtitle: 'Unpublished work',
-        href: '/drafts',
-        icon: FileText,
-    },
-    {
-        title: 'Notifications',
-        subtitle: 'Updates that matter',
-        href: '/notifications',
-        icon: Bell,
+        title: 'Personal',
+        items: [
+            {
+                title: 'Following',
+                subtitle: 'People you chose',
+                href: '/following',
+                icon: UserRoundCheck,
+            },
+            {
+                title: 'My feeds',
+                subtitle: 'Your private timelines',
+                href: '/my-feeds',
+                icon: ListFilter,
+            },
+            {
+                title: 'Saved',
+                subtitle: 'Your private reading list',
+                href: '/saved',
+                icon: Bookmark,
+            },
+            {
+                title: 'Drafts',
+                subtitle: 'Drafts & schedule',
+                href: '/drafts',
+                icon: FileText,
+            },
+            {
+                title: 'My radar',
+                subtitle: 'Watched topics & threads',
+                href: '/watching',
+                icon: Radar,
+            },
+        ],
     },
 ] as const;
-
-const initials = (name: string) =>
-    name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part[0])
-        .join('')
-        .toUpperCase();
 
 function UserButton({
     user,
@@ -116,12 +128,10 @@ function UserButton({
                         'social-focus group flex items-center text-left transition-[background-color,transform,border-color] active:translate-y-px',
                         compact
                             ? 'size-11 justify-center rounded-full'
-                            : 'w-full gap-3 rounded-2xl border border-border/70 bg-card px-3 py-3 hover:border-primary/20 hover:bg-primary/[0.035]',
+                            : 'w-full gap-3 rounded-xl px-2 py-2 hover:bg-secondary',
                     )}
                 >
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-black text-background ring-2 ring-card">
-                        {initials(user.name)}
-                    </span>
+                    <AvatarMark name={user.name} className="size-9" />
                     {!compact && (
                         <>
                             <span className="min-w-0 flex-1">
@@ -152,6 +162,23 @@ function UserButton({
     );
 }
 
+function ThemeButton() {
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const dark = resolvedAppearance === 'dark';
+    const Icon = dark ? Sun : Moon;
+
+    return (
+        <button
+            type="button"
+            className="social-focus grid size-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-secondary"
+            onClick={() => updateAppearance(dark ? 'light' : 'dark')}
+            aria-label={dark ? 'Use light mode' : 'Use dark mode'}
+        >
+            <Icon className="size-5" aria-hidden="true" />
+        </button>
+    );
+}
+
 export function DesktopSocialNav() {
     const {
         auth,
@@ -161,109 +188,121 @@ export function DesktopSocialNav() {
         videoEnabled,
     } = usePage().props;
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const visibleNavItems = videoEnabled
-        ? navItems
-        : navItems.filter((item) => item.href !== '/reels');
 
     return (
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-[18.5rem] border-r border-border/75 bg-card/92 p-4 backdrop-blur-xl lg:flex lg:flex-col">
-            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto rounded-[1.6rem] bg-background/75 p-3 ring-1 ring-border/55">
-                <SocialLogo className="px-2 py-2" />
-
-                <div className="mt-8 px-2 text-[0.65rem] font-extrabold tracking-[0.16em] text-muted-foreground uppercase">
-                    Explore
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-(--rail) border-r bg-card px-4 py-4 lg:flex lg:flex-col">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-1 py-1">
+                <div className="flex items-center justify-between">
+                    <SocialLogo className="pl-1" />
+                    <ThemeButton />
                 </div>
-                <nav className="mt-2 space-y-1" aria-label="Primary navigation">
-                    {visibleNavItems.map((item) => {
-                        const active = isCurrentOrParentUrl(item.href);
-                        const Icon = item.icon;
-                        const badgeCount =
-                            item.href === '/notifications'
-                                ? notificationSummary.unreadCount
-                                : item.href === '/messages'
-                                  ? messageSummary.unreadCount
-                                  : item.href === '/drafts'
-                                    ? draftSummary.count
-                                    : 0;
 
-                        return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                prefetch
-                                aria-current={active ? 'page' : undefined}
-                                className={cn(
-                                    'social-focus group relative flex min-h-14 items-center gap-3 rounded-2xl px-2.5 transition-[color,background-color,transform] active:translate-y-px',
-                                    active
-                                        ? 'bg-primary/[0.09] text-primary'
-                                        : 'text-muted-foreground hover:bg-card hover:text-foreground',
-                                )}
-                            >
-                                <span
-                                    className={cn(
-                                        'flex size-9 shrink-0 items-center justify-center rounded-xl transition-[background-color,color,transform] group-hover:scale-[1.03]',
-                                        active
-                                            ? 'bg-primary text-primary-foreground shadow-[0_10px_22px_-14px_color-mix(in_oklab,var(--primary)_80%,transparent)]'
-                                            : 'bg-card text-foreground ring-1 ring-border/65',
-                                    )}
-                                >
-                                    <Icon
-                                        className="size-4.5"
-                                        strokeWidth={2.15}
-                                    />
-                                </span>
-                                <span className="min-w-0 flex-1">
-                                    <span className="block text-sm font-extrabold">
-                                        {item.title}
-                                    </span>
-                                    <span className="mt-0.5 block text-[0.68rem] font-medium text-muted-foreground">
-                                        {item.subtitle}
-                                    </span>
-                                </span>
-                                {badgeCount > 0 && (
-                                    <span
-                                        className={cn(
-                                            'flex min-w-6 items-center justify-center rounded-full px-1.5 py-1 text-[0.62rem] font-black tabular-nums',
-                                            item.href === '/drafts'
-                                                ? 'bg-secondary text-foreground'
-                                                : 'bg-coral text-white',
-                                        )}
-                                    >
-                                        {badgeCount > 99 ? '99+' : badgeCount}
-                                    </span>
-                                )}
-                                {active && (
-                                    <span className="absolute top-1/2 -right-3 h-7 w-1 -translate-y-1/2 rounded-l-full bg-primary" />
-                                )}
-                            </Link>
-                        );
-                    })}
+                <Link
+                    href="/search"
+                    aria-label="Search across your community"
+                    className="social-focus mt-6 flex min-h-11 items-center gap-3 rounded-xl border border-border bg-background px-3 text-sm font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground aria-current:border-primary/40 aria-current:text-primary"
+                    aria-current={
+                        isCurrentOrParentUrl('/search') ? 'page' : undefined
+                    }
+                >
+                    <Search className="size-4.5" aria-hidden />
+                    Search
+                </Link>
+                <nav aria-label="Primary navigation">
+                    {sections.map((section) => (
+                        <div key={section.title} className="mt-6">
+                            <p className="mb-2 px-3 text-[0.66rem] font-bold tracking-[0.14em] text-muted-foreground uppercase">
+                                {section.title}
+                            </p>
+                            {section.items
+                                .filter(
+                                    (item) =>
+                                        videoEnabled || item.href !== '/reels',
+                                )
+                                .map((item) => {
+                                    const active = isCurrentOrParentUrl(
+                                        item.href,
+                                    );
+                                    const Icon = item.icon;
+                                    const badgeCount =
+                                        item.href === '/notifications'
+                                            ? notificationSummary.unreadCount
+                                            : item.href === '/messages'
+                                              ? messageSummary.unreadCount
+                                              : item.href === '/drafts'
+                                                ? draftSummary.count
+                                                : 0;
+
+                                    return (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            prefetch
+                                            aria-current={
+                                                active ? 'page' : undefined
+                                            }
+                                            className={cn(
+                                                'social-focus group relative flex min-h-11 items-center gap-3.5 rounded-xl px-3 transition-[color,background-color,transform] active:translate-y-px',
+                                                active
+                                                    ? 'bg-primary/[0.085] text-primary'
+                                                    : 'text-foreground/80 hover:bg-secondary hover:text-foreground',
+                                            )}
+                                        >
+                                            <Icon
+                                                className="size-[1.15rem] shrink-0"
+                                                strokeWidth={
+                                                    active ? 2.25 : 1.8
+                                                }
+                                                aria-hidden
+                                            />
+                                            <span className="min-w-0 flex-1">
+                                                <span
+                                                    className={
+                                                        active
+                                                            ? 'block text-[0.94rem] font-bold'
+                                                            : 'block text-[0.94rem] font-medium'
+                                                    }
+                                                >
+                                                    {item.title}
+                                                </span>
+                                                <span className="sr-only">
+                                                    {item.subtitle}
+                                                </span>
+                                            </span>
+                                            {badgeCount > 0 && (
+                                                <span
+                                                    className={cn(
+                                                        'flex min-w-6 items-center justify-center rounded-full px-1.5 py-1 text-[0.62rem] font-black tabular-nums',
+                                                        item.href === '/drafts'
+                                                            ? 'bg-secondary text-foreground'
+                                                            : 'bg-primary text-primary-foreground',
+                                                    )}
+                                                >
+                                                    {badgeCount > 99
+                                                        ? '99+'
+                                                        : badgeCount}
+                                                </span>
+                                            )}
+                                        </Link>
+                                    );
+                                })}
+                        </div>
+                    ))}
                 </nav>
 
                 <Button
                     asChild
                     size="lg"
-                    className="mt-6 min-h-12 w-full rounded-2xl shadow-[0_16px_28px_-18px_color-mix(in_oklab,var(--primary)_85%,transparent)]"
+                    className="mt-5 min-h-11 w-full rounded-xl"
                 >
                     <Link href="/compose">
                         <Feather className="size-4.5" aria-hidden="true" />
                         Share an update
                     </Link>
                 </Button>
-
-                <div className="mt-auto pt-5">
-                    <div className="mb-3 rounded-2xl bg-foreground px-4 py-4 text-background">
-                        <span className="inline-flex items-center gap-2 text-[0.65rem] font-extrabold tracking-[0.13em] text-mint uppercase">
-                            <span className="size-1.5 rounded-full bg-mint" />
-                            Community-owned
-                        </span>
-                        <p className="mt-2 text-sm leading-5 text-background/68">
-                            Your members, conversations, and rules stay under
-                            your control.
-                        </p>
-                    </div>
-                    {auth.user && <UserButton user={auth.user} />}
-                </div>
+            </div>
+            <div className="mt-4 border-t pt-3">
+                {auth.user && <UserButton user={auth.user} />}
             </div>
         </aside>
     );
@@ -273,8 +312,11 @@ export function MobileSocialHeader() {
     const { auth, notificationSummary } = usePage().props;
 
     return (
-        <header className="sticky top-0 z-40 flex h-[4.25rem] items-center justify-between border-b border-border/65 bg-card/88 px-4 backdrop-blur-xl lg:hidden">
-            <SocialLogo compact />
+        <header className="sticky top-0 z-40 flex h-15 items-center justify-between border-b border-border/65 bg-card/88 px-3 backdrop-blur-xl lg:hidden">
+            <div className="flex items-center">
+                <SocialLogo compact />
+                <ThemeButton />
+            </div>
             <span className="absolute left-1/2 hidden -translate-x-1/2 text-sm font-black tracking-[-0.025em] sm:block">
                 Lineweb Social
             </span>
@@ -349,7 +391,7 @@ export function MobileSocialTabs() {
 
     return (
         <nav
-            className="fixed inset-x-3 bottom-3 z-50 rounded-[1.45rem] border border-border/75 bg-card/94 px-2 pt-2 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_18px_55px_-22px_rgba(15,23,42,.48)] backdrop-blur-xl lg:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 border-t bg-card/95 px-2 pt-1.5 pb-[max(.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_-12px_rgba(15,23,42,.12)] backdrop-blur-xl lg:hidden"
             aria-label="Mobile navigation"
         >
             <div className="mx-auto grid max-w-md grid-cols-5">
@@ -367,22 +409,19 @@ export function MobileSocialTabs() {
                             aria-current={
                                 active && !primary ? 'page' : undefined
                             }
-                            className="social-focus group flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[0.62rem] font-extrabold text-muted-foreground"
+                            className="social-focus group flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[0.66rem] font-bold text-muted-foreground aria-current:text-primary"
                         >
                             <span
                                 className={cn(
                                     'relative flex size-8 items-center justify-center rounded-xl transition-[transform,background-color,color] active:scale-90',
                                     primary
-                                        ? '-mt-5 size-11 rounded-2xl bg-primary text-primary-foreground shadow-[0_12px_24px_-12px_color-mix(in_oklab,var(--primary)_90%,transparent)]'
+                                        ? '-mt-2 size-10 rounded-[0.9rem] bg-primary text-primary-foreground shadow-[0_12px_24px_-12px_color-mix(in_oklab,var(--primary)_90%,transparent)]'
                                         : active
-                                          ? 'bg-foreground text-background'
+                                          ? 'bg-primary/10 text-primary'
                                           : 'group-hover:bg-secondary',
                                 )}
                             >
-                                <Icon
-                                    className={primary ? 'size-5' : 'size-4.5'}
-                                    strokeWidth={2.2}
-                                />
+                                <Icon className="size-5" strokeWidth={2.2} />
                                 {'unread' in item &&
                                     typeof item.unread === 'number' &&
                                     item.unread > 0 && (

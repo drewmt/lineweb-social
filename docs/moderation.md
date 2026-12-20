@@ -2,7 +2,7 @@
 
 The moderation core gives each Space an accountable workflow for member reports. Posts and comments deliberately use separate foreign-key-backed report tables while sharing the same reason, status, and action enums. This keeps database integrity explicit without duplicating the workflow semantics.
 
-This contract is pre-release and may receive additive changes before the first tagged preview.
+The moderation contract may receive additive changes during the 0.2.x series.
 
 ## Lifecycle
 

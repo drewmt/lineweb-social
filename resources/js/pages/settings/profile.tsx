@@ -12,6 +12,7 @@ import DeleteUser from '@/components/delete-user';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PersonalDataControls from '@/components/personal-data-controls';
+import { CoverPicker } from '@/components/social/horizon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -86,6 +87,12 @@ export default function Profile({
                 >
                     {({ processing, errors }) => (
                         <>
+                            <CoverPicker
+                                name="cover_theme"
+                                value={user.cover_theme ?? 'ocean'}
+                                disabled={processing}
+                            />
+                            <InputError message={errors.cover_theme} />
                             <section
                                 className="space-y-5"
                                 aria-labelledby="identity-title"

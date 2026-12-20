@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Enums\CoverTheme;
 use App\Enums\ProfileVisibility;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -30,6 +31,7 @@ class ProfileUpdateRequest extends FormRequest
                 Rule::unique('users', 'handle')->ignore($this->user()->id),
             ],
             'headline' => ['nullable', 'string', 'max:120'],
+            'cover_theme' => ['sometimes', 'string', Rule::enum(CoverTheme::class)],
             'bio' => ['nullable', 'string', 'max:320'],
             'location' => ['nullable', 'string', 'max:120'],
             'website_url' => ['nullable', 'url:http,https', 'max:2048'],
